@@ -24,6 +24,8 @@ class UploadPolicy
      */
     public const TEXT_EXTENSIONS = ['csv', 'txt', 'tsv', 'md'];
 
+    public const SPREADSHEET_EXTENSIONS = ['csv', 'xls', 'xlsx'];
+
     private const TEXT_MIME_ALIASES = [
         'application/csv',
         'application/x-csv',
@@ -111,15 +113,26 @@ class UploadPolicy
             }
         }
         if (!in_array($mime, $allowed, true) && !$this->isTextMime($extension, $mime)) {
-            $this->reject($attribute, 'admin.upload_invalid_content');
+            $this->reject($attribute, $this->invalidContentMessage($extension, $image));
         }
 
         if ($image || in_array($extension, self::IMAGE_EXTENSIONS, true)) {
             $info = @getimagesize($file->getPathname());
             if (!$info || !isset($info['mime']) || !in_array($info['mime'], $allowed, true)) {
-                $this->reject($attribute, 'admin.upload_invalid_content');
+                $this->reject($attribute, $this->invalidContentMessage($extension, true));
             }
         }
+    }
+
+    private function invalidContentMessage(string $extension, bool $image): string
+    {
+        if ($image || in_array($extension, self::IMAGE_EXTENSIONS, true)) {
+            return 'admin.upload_invalid_image_content';
+        }
+
+        return in_array($extension, self::SPREADSHEET_EXTENSIONS, true)
+            ? 'admin.upload_invalid_spreadsheet_content'
+            : 'admin.upload_invalid_content';
     }
 
     /**

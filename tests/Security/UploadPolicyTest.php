@@ -92,6 +92,56 @@ class UploadPolicyTest extends TestCase
         (new UploadPolicy())->assertDestination($file, 'test.xlsx', '../files', false, 'attachment');
     }
 
+    public function test_regular_file_content_mismatch_uses_generic_message(): void
+    {
+        $file = $this->file('test.pdf', $this->zipBytes());
+        $this->assertRejectsWith('admin.upload_invalid_content', $file);
+    }
+
+    public function test_spreadsheet_content_mismatch_uses_spreadsheet_message(): void
+    {
+        $file = $this->file('test.xlsx', 'not a ZIP archive');
+        $this->assertRejectsWith('admin.upload_invalid_spreadsheet_content', $file);
+    }
+
+    public function test_image_content_mismatch_uses_image_message(): void
+    {
+        $this->guessMimeAs('image/png');
+        $file = $this->file('test.png', 'not an image');
+        $this->assertRejectsWith('admin.upload_invalid_image_content', $file, true);
+    }
+
+    private function assertRejectsWith(string $message, UploadedFile $file, bool $image = false): void
+    {
+        try {
+            (new UploadPolicy())->assertFile($file, $image, 'attachment');
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertSame([$message], $exception->errors()['attachment']);
+        }
+    }
+
+    private function guessMimeAs(string $mime): void
+    {
+        $mimeTypes = new MimeTypes();
+        $mimeTypes->registerGuesser(new class($mime) implements MimeTypeGuesserInterface {
+            public function __construct(private string $mime)
+            {
+            }
+
+            public function isGuesserSupported(): bool
+            {
+                return true;
+            }
+
+            public function guessMimeType(string $path): ?string
+            {
+                return $this->mime;
+            }
+        });
+        MimeTypes::setDefault($mimeTypes);
+    }
+
     private function zipBytes(): string
     {
         // A ZIP containing test.txt; no ext-zip dependency for this fixture.
