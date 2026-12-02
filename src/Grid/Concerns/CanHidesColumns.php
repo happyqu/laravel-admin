@@ -71,11 +71,17 @@ trait CanHidesColumns
     protected function getVisibleColumnsFromQuery()
     {
         $parameter = ColumnSelector::queryName($this);
-        $requestColumn = request()->input($parameter, request(ColumnSelector::SELECT_COLUMN_NAME));
-        $columns = is_string($requestColumn) ? explode(',', $requestColumn) : [];
+        $usesScopedSelection = $this->showColumnSelector() && request()->has($parameter);
+        $requestColumn = request($usesScopedSelection ? $parameter : ColumnSelector::SELECT_COLUMN_NAME);
+        $columns = is_string($requestColumn)
+            ? array_filter(explode(',', $requestColumn), static fn ($column) => $column !== '')
+            : [];
         $definedColumns = $this->columnNames ?: $this->columns->map->getName()->all();
+        if ($usesScopedSelection) {
+            $columns = array_intersect($columns, $definedColumns);
+        }
 
-        return array_filter($columns, static fn ($column) => $column !== '') ?:
+        return $columns ?:
             array_values(array_diff($definedColumns, $this->hiddenColumns));
     }
 

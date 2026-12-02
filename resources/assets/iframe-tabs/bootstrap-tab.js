@@ -51,6 +51,10 @@ function canRemoveTab(pageId) {
     return findTabTitle(pageId).find('.page_tab_close').size() > 0;
 }
 
+function tabUrlWithSavedColumns(url) {
+    return url && window.adminGridColumns ? window.adminGridColumns.withSavedColumns(url) : url;
+}
+
 //添加tab
 var addTabs = function (options) {
     var defaultTabOptions = {
@@ -114,7 +118,8 @@ var addTabs = function (options) {
                     time: 6000
                 }); //0代表加载的风格，支持0-2
             }
-            var $iframe = $("<iframe></iframe>").attr("src", options.url).css({
+            var $iframe = $("<iframe></iframe>").data('adminTabUrl', options.url)
+                .attr("src", tabUrlWithSavedColumns(options.url)).css({
                 "width": "100%",
                 "height": "100%"
             }).attr("frameborder", "no").attr("id", "iframe_" + pageId).addClass("tab_iframe").attr(pageIdField, pageId);
@@ -211,15 +216,15 @@ var closeCurrentTab = function () {
 
 function refreshTabById(pageId, force) {
     var $iframe = findIframeById(pageId);
-    var url = $iframe.attr('src');
+    var url = $iframe.data('adminTabUrl') || $iframe.attr('src');
 
     try{
         if (/^https?:/.test(url) && url.indexOf(top.document.domain) < 0) {
-            $iframe.attr("src", url); // 跨域状况下，重新设置url 刷新原始地址
+            $iframe.attr("src", tabUrlWithSavedColumns(url)); // 跨域状况下，重新设置url 刷新原始地址
         } else {
             $f = $iframe[0];
             if (force) {
-                $iframe.attr("src", url); //强制刷新到原始地址
+                $iframe.attr("src", tabUrlWithSavedColumns(url)); //强制刷新到原始地址
             } else {
                 $f.contentWindow.location.reload(true); //带参数刷新 当前页面 , url 可能与原始的有变化
             }
@@ -227,7 +232,7 @@ function refreshTabById(pageId, force) {
     }catch(err){
         $f = $iframe[0];
         if (force) {
-            $iframe.attr("src", url); //强制刷新到原始地址
+            $iframe.attr("src", tabUrlWithSavedColumns(url)); //强制刷新到原始地址
         } else {
             $f.contentWindow.location.reload(true); //带参数刷新 当前页面 , url 可能与原始的有变化
         }

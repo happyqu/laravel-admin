@@ -131,6 +131,46 @@ test('ordinary AJAX saves request the redirect destination once and keep its URL
     assert.ok(app.$('#saved-list').length);
 });
 
+function saveListColumns(window) {
+    const script = read('resources/views/partials/grid-column-preferences.blade.php').match(/<script>([\s\S]*?)<\/script>/)[1];
+    window.eval(script.replace('@json($columnPreferenceAccount)', '"1"')
+        .replace("@json(request()->isMethod('GET'))", 'false'));
+    window.adminGridColumns.save(new window.URL('/admin/users', window.location.href), '_columns_default', ['name']);
+}
+
+test('returning from a save requests the locally selected list columns on the first GET', async t => {
+    const app = await page('<form id="edit" method="post" action="/admin/users/1"><button>Save</button></form>');
+    t.after(() => app.window.close());
+    saveListColumns(app.window);
+
+    const task = app.$.admin.submitForm(app.$('#edit')[0]);
+    assert.equal(app.requests[0].options.url, 'http://localhost/admin/users/1');
+    app.requests[0].resolve(JSON.stringify({ status: true, redirect: '/admin/users?page=2' }), undefined, 'application/json');
+    await until(() => app.requests.length === 2);
+    assert.equal(app.requests[1].options.url, 'http://localhost/admin/users?page=2&_columns_default=name');
+    app.requests[1].resolve(html('<p id="saved-list">Selected columns</p>'));
+    await task;
+    assert.equal(app.requests.length, 2);
+    assert.ok(app.$('#saved-list').length);
+});
+
+test('an HTTP redirect after a save does not render the default columns before requesting the saved ones', async t => {
+    const app = await page('<form id="edit" method="post" action="/admin/users/1"><button>Save</button></form>');
+    t.after(() => app.window.close());
+    saveListColumns(app.window);
+
+    const task = app.$.admin.submitForm(app.$('#edit')[0]);
+    app.requests[0].resolve(html('<p id="default-columns">Default columns</p>'), 'http://localhost/admin/users');
+    await until(() => app.requests.length === 2);
+    assert.equal(app.$('#default-columns').length, 0);
+    assert.equal(app.requests[1].options.type, 'GET');
+    assert.equal(app.requests[1].options.url, 'http://localhost/admin/users?_columns_default=name');
+    app.requests[1].resolve(html('<p id="saved-list">Selected columns</p>'));
+    await task;
+    assert.equal(app.requests.length, 2);
+    assert.ok(app.$('#saved-list').length);
+});
+
 test('popup AJAX saves refresh the opener once without loading the list inside the editor', async t => {
     const app = await page('<iframe id="iframe_list"></iframe><form id="edit" method="post" action="/admin/users/1"><button>Save</button></form>');
     t.after(() => app.window.close());

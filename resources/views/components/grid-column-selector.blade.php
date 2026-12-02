@@ -61,11 +61,6 @@
 
 <script>
 var content = document.getElementById('admin-content') || document.body;
-var pageUrl = new URL(window.location.href);
-var restoreUrl = new URL(pageUrl.href);
-var listPath = pageUrl.pathname.replace(/\/+$/, '') || '/';
-var user = $.admin.user || {};
-var account = String(user.id == null ? (user.username || 'guest') : user.id);
 var legacyParameter = '_columns_';
 
 function values($items) {
@@ -76,15 +71,6 @@ function sameColumns(first, second) {
     return JSON.stringify(first.slice().sort()) === JSON.stringify(second.slice().sort());
 }
 
-function readColumns(key) {
-    try {
-        var saved = JSON.parse(window.localStorage.getItem(key));
-        return Array.isArray(saved) ? saved : [];
-    } catch (error) {
-        return [];
-    }
-}
-
 $(content).find('.column-selector[data-column-parameter]').each(function () {
     var $selector = $(this);
     if ($selector.data('columnSelectorReady')) {
@@ -93,17 +79,8 @@ $(content).find('.column-selector[data-column-parameter]').each(function () {
     $selector.data('columnSelectorReady', true);
 
     var parameter = $selector.attr('data-column-parameter');
-    var key = 'laravel-admin.grid-columns.' + JSON.stringify([account, listPath, parameter]);
     var defaults = JSON.parse($selector.attr('data-column-defaults')).map(String);
     var $items = $selector.find('.column-select-item');
-
-    if (!pageUrl.searchParams.has(parameter) && !pageUrl.searchParams.has(legacyParameter)) {
-        var saved = readColumns(key);
-        var available = values($items).filter(function (column) { return saved.indexOf(column) !== -1; });
-        if (available.length && !sameColumns(available, values($items.filter(':checked')))) {
-            restoreUrl.searchParams.set(parameter, available.join(','));
-        }
-    }
 
     $selector.find('.column-select-submit').on('click', function () {
         var selected = values($items.filter(':checked'));
@@ -113,14 +90,8 @@ $(content).find('.column-selector[data-column-parameter]').each(function () {
 
         var url = new URL(window.location.href);
         var useDefaults = sameColumns(selected, defaults);
-        try {
-            if (useDefaults) {
-                window.localStorage.removeItem(key);
-            } else {
-                window.localStorage.setItem(key, JSON.stringify(selected));
-            }
-        } catch (error) {
-            // The URL still applies the current selection when storage is unavailable.
+        if (window.adminGridColumns) {
+            window.adminGridColumns.save(url, parameter, useDefaults ? [] : selected);
         }
 
         if (!useDefaults) {
@@ -141,18 +112,4 @@ $(content).find('.column-selector[data-column-parameter]').each(function () {
 
     $items.iCheck({ checkboxClass: 'icheckbox_minimal-blue' });
 });
-
-if (restoreUrl.href !== pageUrl.href) {
-    window.setTimeout(function () {
-        if (window.location.href !== pageUrl.href || !document.documentElement.contains(content)) {
-            return;
-        }
-
-        if ($.admin.navigate) {
-            $.admin.navigate(restoreUrl.href, { replace: true, scroll: window.pageYOffset });
-        } else {
-            window.location.replace(restoreUrl.href);
-        }
-    }, 0);
-}
 </script>

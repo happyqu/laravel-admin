@@ -15,6 +15,9 @@
         var parsed = new URL(url, window.location.href);
         return /^https?:$/.test(parsed.protocol) && parsed.origin === window.location.origin;
     }
+    function withSavedColumns(url) {
+        return window.adminGridColumns ? window.adminGridColumns.withSavedColumns(url) : url;
+    }
     function error(message) {
         $.admin.toastr.error(message || $('meta[name="admin-loading-text"]').attr('data-failed') || 'Unable to complete this request.');
     }
@@ -185,8 +188,16 @@
         alert[0].focus();
     }
 
-    function send(url, settings, options) {
+    function send(url, settings, options, followingColumnRedirect) {
         options = options || {};
+        var historyNavigation = options.history === false;
+        var isRead = !settings.type || settings.type.toUpperCase() === 'GET';
+        var preferred = isRead ? withSavedColumns(url) : url;
+        if (historyNavigation && (preferred !== url || followingColumnRedirect)) {
+            options = $.extend({}, options, {history: true, replace: true});
+        }
+        url = preferred;
+
         var id = ++sequence;
         if (currentRead) { currentRead.abort(); currentRead = null; }
         rememberScroll();
@@ -199,7 +210,7 @@
             headers: {'Accept': 'text/html', 'X-Admin-Navigation': 'true'},
             xhr: function () { transport = $.ajaxSettings.xhr(); return transport; }
         }));
-        if (!settings.type || settings.type.toUpperCase() === 'GET') { currentRead = xhr; }
+        if (isRead) { currentRead = xhr; }
         var task = Promise.resolve(xhr).then(function (body) {
             if (id !== sequence) { return false; }
             var destination = transport && transport.responseURL ? transport.responseURL : url;
@@ -217,6 +228,12 @@
                 if ($.admin.responseMessage(payload)) { $.admin.toastr.success($.admin.responseMessage(payload)); }
                 return $.admin.navigate(payload.redirect || payload.url || window.location.href, {replace: true});
             }
+            if (!followingColumnRedirect && normalize(destination) !== normalize(url)) {
+                var preferredDestination = withSavedColumns(destination);
+                if (preferredDestination !== destination && normalize(preferredDestination) !== normalize(url)) {
+                    return send(preferredDestination, {type: 'GET'}, $.extend({}, options, {form: null}), true);
+                }
+            }
             return render(body, destination, options, id);
         }, function (failure) {
             if (id !== sequence || failure.statusText === 'abort') { return false; }
@@ -227,7 +244,7 @@
             }
             if (failure.status === 422 && payload) {
                 validation(options.form, payload);
-            } else if (options.history === false) {
+            } else if (historyNavigation) {
                 window.location.assign(url);
             } else {
                 error($.admin.responseMessage(payload));

@@ -33,3 +33,20 @@ test('tab iframes use the browser default permissions policy', () => {
     assert.equal(iframe.hasAttribute('allow'), false);
     window.close();
 });
+
+test('tab iframes request the saved columns on open and use the latest choices on forced refresh', t => {
+    const window = page();
+    t.after(() => window.close());
+    const script = read('resources/views/partials/grid-column-preferences.blade.php').match(/<script>([\s\S]*?)<\/script>/)[1];
+    window.eval(script.replace('@json($columnPreferenceAccount)', '"1"')
+        .replace("@json(request()->isMethod('GET'))", 'false'));
+    const url = new window.URL('http://localhost/admin/users');
+    window.adminGridColumns.save(url, '_columns_default', ['name']);
+    window.addTabs({ id: 'users', url: url.href, urlType: 'absolute', title: 'Users' });
+
+    const iframe = window.document.querySelector('#tab-content iframe');
+    assert.equal(new URL(iframe.src).searchParams.get('_columns_default'), 'name');
+    window.adminGridColumns.save(url, '_columns_default', ['email']);
+    window.refreshTabById('users', true);
+    assert.equal(new URL(iframe.src).searchParams.get('_columns_default'), 'email');
+});

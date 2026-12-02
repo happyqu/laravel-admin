@@ -458,6 +458,14 @@ class QueryBehaviorTest extends TestCase
 
         $this->request([$mainParameter => ['invalid']]);
         $this->assertSame(['title', 'status'], $main->visibleColumnNames());
+
+        $this->request([$mainParameter => 'removed']);
+        $this->assertSame(['title', 'status'], $main->visibleColumnNames());
+
+        $this->request([$mainParameter => 'title,removed']);
+        $this->assertSame(['title'], $main->visibleColumnNames());
+        $main->disableColumnSelector();
+        $this->assertSame(['title', 'status'], $main->visibleColumnNames());
     }
 
     public function test_default_values_escape_plain_text_without_double_encoding_renderers(): void
