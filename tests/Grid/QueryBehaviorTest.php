@@ -438,6 +438,28 @@ class QueryBehaviorTest extends TestCase
         $this->assertStringNotContainsString('hidden-value', $this->captureCsv(fn () => $exporter->export()));
     }
 
+    public function test_column_selection_is_scoped_to_each_grid_and_accepts_legacy_urls(): void
+    {
+        $main = new Grid(new ReviewChild());
+        $related = (new Grid(new ReviewChild()))->setName('related');
+        foreach ([$main, $related] as $grid) {
+            $grid->columns(['title' => 'Title', 'status' => 'Status']);
+        }
+        $mainParameter = Grid\Tools\ColumnSelector::queryName($main);
+        $relatedParameter = Grid\Tools\ColumnSelector::queryName($related);
+
+        $this->request([$mainParameter => 'title', $relatedParameter => 'status']);
+        $this->assertSame(['title'], $main->visibleColumnNames());
+        $this->assertSame(['status'], array_values($related->visibleColumnNames()));
+
+        $this->request(['_columns_' => 'title', $mainParameter => null]);
+        $this->assertSame(['title', 'status'], $main->visibleColumnNames());
+        $this->assertSame(['title'], $related->visibleColumnNames());
+
+        $this->request([$mainParameter => ['invalid']]);
+        $this->assertSame(['title', 'status'], $main->visibleColumnNames());
+    }
+
     public function test_default_values_escape_plain_text_without_double_encoding_renderers(): void
     {
         Grid\Column::setOriginalGridModels(collect([new ReviewChild()]));

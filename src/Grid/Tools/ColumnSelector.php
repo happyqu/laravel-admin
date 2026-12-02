@@ -50,6 +50,13 @@ class ColumnSelector extends AbstractTool
         static::$ignored = array_merge(static::$ignored, (array) $name);
     }
 
+    public static function queryName(Grid $grid): string
+    {
+        $name = (string) $grid->getName();
+
+        return static::SELECT_COLUMN_NAME.($name === '' ? 'default' : hash('sha256', $name));
+    }
+
     /**
      * {@inheritdoc}
      *
@@ -62,9 +69,10 @@ class ColumnSelector extends AbstractTool
         }
 
         return Admin::component('admin::components.grid-column-selector', [
-            'columns'  => $this->getGridColumns(),
-            'visible'  => $this->grid->visibleColumnNames(),
-            'defaults' => $this->grid->getDefaultVisibleColumnNames(),
+            'columns'   => $this->getGridColumns(),
+            'visible'   => $this->grid->visibleColumnNames(),
+            'defaults'  => $this->grid->getDefaultVisibleColumnNames(),
+            'parameter' => static::queryName($this->grid),
         ]);
     }
 }

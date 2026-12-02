@@ -1,3 +1,54 @@
+@php
+    $sidebarStorageKey = 'laravel-admin.sidebar.collapsed.'.admin_base_path().'.'.(Admin::user()->id ?? 'guest');
+@endphp
+<script>
+    (function (window, $, storageKey) {
+        var $body = $(window.document.body);
+        var $window = $(window);
+        var wasDesktop = false;
+        var collapsed = $body.hasClass('sidebar-collapse');
+
+        try {
+            var saved = window.localStorage.getItem(storageKey);
+            if (saved === 'collapsed' || saved === 'expanded') {
+                collapsed = saved === 'collapsed';
+            }
+        } catch (error) {
+            // Browser storage may be unavailable.
+        }
+
+        function isDesktop() {
+            var options = $.AdminLTE ? $.AdminLTE.options : window.AdminLTEOptions;
+            var smallScreen = options && options.screenSizes && options.screenSizes.sm;
+            return $window.width() > (smallScreen || 768) - 1;
+        }
+
+        function restoreSidebar() {
+            var desktop = isDesktop();
+            if (desktop && !wasDesktop) {
+                $body.toggleClass('sidebar-collapse', collapsed);
+            }
+            wasDesktop = desktop;
+        }
+
+        restoreSidebar();
+        $window.on('resize.adminSidebar', restoreSidebar);
+
+        $body.on('collapsed.pushMenu.adminSidebar expanded.pushMenu.adminSidebar', function (event) {
+            if (!isDesktop()) {
+                return;
+            }
+
+            collapsed = event.type === 'collapsed';
+            try {
+                window.localStorage.setItem(storageKey, event.type);
+            } catch (error) {
+                // The sidebar still works when browser storage is unavailable.
+            }
+        });
+    })(window, window.jQuery, @json($sidebarStorageKey));
+</script>
+
 <!-- Main Header -->
 <header class="main-header">
 
