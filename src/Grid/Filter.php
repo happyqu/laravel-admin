@@ -492,6 +492,16 @@ class Filter implements Renderable
     }
 
     /**
+     * Distribute filters in declaration order when no columns are defined manually.
+     */
+    public function autoColumns(int $count = Layout::DEFAULT_AUTO_COLUMN_COUNT): self
+    {
+        $this->layout->autoColumns($count);
+
+        return $this;
+    }
+
+    /**
      * Expand filter container.
      *
      * @return $this
@@ -570,7 +580,7 @@ class Filter implements Renderable
     public function urlWithoutFilters()
     {
         /** @var Collection $columns */
-        $columns = collect($this->filters)->map->getColumn()->flatten();
+        $columns = collect($this->filters)->map->getColumn()->flatten()->whereNotNull();
 
         $pageKey = 'page';
 

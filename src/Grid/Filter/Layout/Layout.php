@@ -7,6 +7,12 @@ use Illuminate\Support\Collection;
 
 class Layout
 {
+    public const DEFAULT_AUTO_COLUMN_COUNT = 2;
+
+    private const GRID_WIDTH = 12;
+
+    private int $autoColumnCount = self::DEFAULT_AUTO_COLUMN_COUNT;
+
     /**
      * @var Collection
      */
@@ -69,6 +75,15 @@ class Layout
         $closure($this->parent);
     }
 
+    public function autoColumns(int $count): void
+    {
+        if ($count < 1 || $count > self::GRID_WIDTH) {
+            throw new \InvalidArgumentException('Automatic filter columns must be between 1 and 12.');
+        }
+
+        $this->autoColumnCount = $count;
+    }
+
     /**
      * Get all columns in filter layout.
      *
@@ -76,11 +91,44 @@ class Layout
      */
     public function columns()
     {
-        if ($this->columns->isEmpty()) {
-            $this->columns->push($this->current);
+        if ($this->columns->isNotEmpty()) {
+            return $this->columns;
         }
 
-        return $this->columns;
+        return $this->automaticColumns();
+    }
+
+    private function automaticColumns(): Collection
+    {
+        $filters = collect($this->parent->filters());
+        $visibleCount = $filters->reject(fn ($filter) => $filter instanceof Filter\Hidden)->count();
+        $count = min($this->autoColumnCount, max(1, $visibleCount));
+        $columnWidth = intdiv(self::GRID_WIDTH, $count);
+        $extraWidth = self::GRID_WIDTH % $count;
+        $filtersPerColumn = intdiv($visibleCount, $count);
+        $extraFilters = $visibleCount % $count;
+
+        $columns = new Collection();
+        for ($index = 0; $index < $count; $index++) {
+            $columns->push(new Column($columnWidth + (int) ($index < $extraWidth)));
+        }
+
+        $index = 0;
+        $remaining = $filtersPerColumn + (int) ($extraFilters > 0);
+        foreach ($filters as $filter) {
+            if (!$filter instanceof Filter\Hidden) {
+                if ($remaining === 0) {
+                    $index++;
+                    $remaining = $filtersPerColumn + (int) ($index < $extraFilters);
+                }
+
+                $remaining--;
+            }
+
+            $columns[$index]->addFilter($filter);
+        }
+
+        return $columns;
     }
 
     /**
@@ -88,9 +136,7 @@ class Layout
      */
     public function removeDefaultIDFilter()
     {
-        $this->columns()
-            ->first()
-            ->filters()
-            ->shift();
+        $firstColumn = $this->columns->first() ?? $this->current;
+        $firstColumn->filters()->shift();
     }
 }

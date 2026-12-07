@@ -1,8 +1,9 @@
+@php($columns = $layout->columns())
 <div class="box-header with-border {{ $expand?'':'hide' }} filter-box" id="{{ $filterID }}">
     <form action="{!! $action !!}" class="form-horizontal" method="get" data-admin-filter>
 
         <div class="row">
-            @foreach($layout->columns() as $column)
+            @foreach($columns as $column)
             <div class="col-md-{{ $column->width() }}">
                 <div class="box-body">
                     <div class="fields-group">
@@ -18,7 +19,7 @@
 
         <div class="box-footer">
             <div class="row">
-                <div class="col-md-{{ $layout->columns()->first()->width() }}">
+                <div class="col-md-{{ $columns->first()->width() }}">
                     <div class="col-md-2"></div>
                     <div class="col-md-8">
                         <div class="btn-group pull-left">

@@ -74,6 +74,81 @@ class FilterBehaviorTest extends TestCase
         return $filter;
     }
 
+    private function renderedFilterColumns(Grid\Filter $filter): array
+    {
+        $xpath = new \DOMXPath(Html::document($filter->render()));
+        $columns = [];
+        foreach ($xpath->query('//form[@data-admin-filter]/div[1]/div') as $column) {
+            $names = [];
+            foreach ($xpath->query('.//input[@name] | .//select[@name]', $column) as $control) {
+                $names[] = $control->getAttribute('name');
+            }
+            $columns[] = [$column->getAttribute('class'), $names];
+        }
+
+        return $columns;
+    }
+
+    public function test_automatic_columns_keep_ranges_together_and_balance_fields_in_declaration_order(): void
+    {
+        $this->request(['status' => '0']);
+        $filter = $this->filter();
+        $filter->like('title')->date();
+        $filter->between('start_at')->date();
+        $filter->between('end_at')->date();
+        $filter->equal('status')->select([0 => 'Inactive', 1 => 'Active']);
+
+        $this->assertSame([['where' => ['status', '0']]], array_values($filter->conditions()));
+        $this->assertSame([
+            ['col-md-6', ['title', 'start_at[start]', 'start_at[end]']],
+            ['col-md-6', ['end_at[start]', 'end_at[end]', 'status']],
+        ], $this->renderedFilterColumns($filter));
+
+        $filter->equal('owner');
+        $this->assertSame([
+            ['col-md-6', ['title', 'start_at[start]', 'start_at[end]', 'end_at[start]', 'end_at[end]']],
+            ['col-md-6', ['status', 'owner']],
+        ], $this->renderedFilterColumns($filter));
+    }
+
+    public function test_automatic_columns_count_the_default_id_and_keep_hidden_fields_out_of_the_column_count(): void
+    {
+        $filter = (new Grid(new FilterRecord()))->getFilter()->autoColumns(4);
+        $filter->equal('title');
+        $filter->hidden('context', 'active');
+        $filter->equal('status');
+
+        $this->assertSame([
+            ['col-md-4', ['id']],
+            ['col-md-4', ['title', 'context']],
+            ['col-md-4', ['status']],
+        ], $this->renderedFilterColumns($filter));
+
+        $filter->disableIdFilter();
+        $this->assertSame([
+            ['col-md-6', ['title', 'context']],
+            ['col-md-6', ['status']],
+        ], $this->renderedFilterColumns($filter));
+    }
+
+    public function test_manual_columns_take_priority_over_automatic_columns(): void
+    {
+        $filter = $this->filter()->autoColumns(3);
+        $filter->column(1 / 3, fn ($filter) => $filter->equal('title'));
+        $filter->column(2 / 3, fn ($filter) => $filter->equal('status'));
+        $filter->autoColumns(4);
+
+        $this->assertSame([
+            ['col-md-4', ['title']],
+            ['col-md-8', ['status']],
+        ], $this->renderedFilterColumns($filter));
+
+        $filter = $this->filter()->autoColumns(1);
+        $filter->equal('title');
+        $filter->equal('status');
+        $this->assertSame([['col-md-12', ['title', 'status']]], $this->renderedFilterColumns($filter));
+    }
+
     public function test_column_filters_escape_values_and_reject_nested_input_shapes(): void
     {
         $payload = '"><img src=x onerror="alert(1)">';

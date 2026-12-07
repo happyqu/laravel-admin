@@ -10,6 +10,7 @@
 - [安装与初始化](#安装与初始化)
 - [导航与资源](#导航与资源)
 - [表单组件](#表单组件)
+- [Grid 筛选器](#grid-筛选器)
 - [Action 与工具权限](#action-与工具权限)
 - [文件与图片](#文件与图片)
 - [日志查看器](#日志查看器)
@@ -261,6 +262,27 @@ $grid->column('scheduled_at')->datetime('YYYY-MM-DD HH:mm:ss'); // 行内编辑�
 Widget 表单的 `form()` 每个实例只构建一次，`fill([])` 清空已填数据。PATCH/DELETE 等方法通过 POST 与 `_method` 提交；渲染时检查 `authorize()`，提交时递归过滤未声明或只读字段。升级前创建的分步流程需重新开始。
 
 内置选择器和异步展开组件会自动生成绑定当前用户、来源页面、组件类及参数的凭据。自定义代码直接生成组件接口 URL 时，应使用 `Encore\Admin\Security\ComponentSubmission::url()`，不要手工拼接 `_handle_selectable_` 或 `_handle_renderable_` 地址。
+
+## Grid 筛选器
+
+### 自动分栏
+
+Grid 筛选表单默认自动分成两列。筛选项按声明顺序从左到右分配，每列从上到下排列。
+
+```php
+$grid->filter(function ($filter) {
+    $filter->disableIdFilter();
+
+    $filter->like('title', '标题')->date();
+    $filter->between('start_at', '开始时间')->date();
+    $filter->between('end_at', '结束时间')->date();
+    $filter->equal('status', '是否有效')->select([1 => '是', 0 => '否']);
+});
+```
+
+这个示例的左列显示「标题」和「开始时间」，右列显示「结束时间」和「是否有效」。筛选项尽量均分，多出来的项依次分给靠左的列。日期区间算作一项，隐藏字段随表单提交且不占分栏名额。保留默认 ID 筛选时，ID 作为第一项参与分栏。
+
+可用 `autoColumns(3)` 将列数改为三列，或用 `autoColumns(1)` 使用单列。可传入 `1` 到 `12`，实际列数最多等于可见筛选项数。小屏幕使用单列布局。同一个 Grid 中，显式调用的 `column($width, $callback)` 优先于自动分栏。
 
 ## Action 与工具权限
 
