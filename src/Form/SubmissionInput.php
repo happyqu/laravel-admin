@@ -35,6 +35,27 @@ class SubmissionInput
         return $allowed;
     }
 
+    /** Sanitize declared field values without dropping unrelated input keys. */
+    public static function sanitizeValues(array $values, iterable $fields, ?array $context = null): array
+    {
+        $fields = collect($fields)->all();
+        $context ??= Cascade::context($fields, $values);
+        foreach ($fields as $field) {
+            if (!$field->isWritable() || !$field->isCascadeActive($context)) {
+                continue;
+            }
+            foreach ((array) $field->column() as $column) {
+                if (!is_string($column) || !\Illuminate\Support\Arr::has($values, $column)) {
+                    continue;
+                }
+                \Illuminate\Support\Arr::set($values, $column,
+                    $field->sanitizeValue(\Illuminate\Support\Arr::get($values, $column)));
+            }
+        }
+
+        return $values;
+    }
+
     /** Copy instead of retaining Laravel's cached converted files or original JSON bag. */
     public static function replace(Request $request, array $values, array $files): Request
     {

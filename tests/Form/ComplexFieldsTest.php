@@ -412,6 +412,25 @@ class ComplexFieldsTest extends TestCase
                 [new Form\Field\KeyValue('items', ['Items'])]));
     }
 
+    public function test_saving_hook_reads_sanitized_multiple_select_values(): void
+    {
+        $form = new class extends Form {
+            public function __construct()
+            {
+                parent::__construct(new class extends Model {});
+            }
+        };
+        $form->multipleSelect('labels')->options([1 => 'Old', 2 => 'New']);
+
+        $labels = null;
+        $form->saving(function (Form $form) use (&$labels) {
+            $labels = $form->input('labels');
+        });
+        (new \ReflectionMethod($form, 'prepare'))->invoke($form, ['labels' => ['2', '']]);
+
+        $this->assertSame(['2'], $labels);
+    }
+
     public function test_action_select_initialization_matches_only_its_own_field(): void
     {
         $row = new class extends Model {};

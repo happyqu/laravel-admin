@@ -503,7 +503,9 @@ class Form implements Renderable
         }
 
         $this->inputs = array_merge($this->removeIgnoredFields($data), $this->inputs);
-        $this->inputs = Form\Cascade::filterInput($this->fields(), $this->inputs, $this->cascadeInputContext($this->inputs));
+        $context = $this->cascadeInputContext($this->inputs);
+        $this->inputs = Form\Cascade::filterInput($this->fields(), $this->inputs, $context);
+        $this->inputs = Form\SubmissionInput::sanitizeValues($this->inputs, $this->fields(), $context);
 
         if (($response = $this->callBeforeSaveHook($this->callSaving(...))) instanceof Response) {
             return $response;

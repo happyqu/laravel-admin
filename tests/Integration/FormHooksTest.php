@@ -142,6 +142,21 @@ class FormHooksTest extends TestCase
         $this->assertTrue(password_verify($password, FormHookArticle::findOrFail(2)->password));
     }
 
+    public function test_saving_hook_reads_sanitized_multiple_select_values(): void
+    {
+        $this->requestFor('POST', ['title' => 'Prepared', 'labels' => ['2', '']]);
+        $form = $this->form();
+        $labels = null;
+        $form->saving(function (Form $form) use (&$labels) {
+            $labels = $form->input('labels');
+        });
+        $form->saved(fn () => response()->noContent());
+
+        $this->assertSame(204, $form->store()->getStatusCode());
+        $this->assertSame(['2'], $labels);
+        $this->assertSame([2], FormHookArticle::findOrFail(2)->labels->modelKeys());
+    }
+
     public function test_field_validation_failure_skips_all_hooks(): void
     {
         $this->requestFor('POST', []);
