@@ -369,6 +369,49 @@ class ComplexFieldsTest extends TestCase
         $this->assertFalse(request()->hasFile('rows.new_1.children.new_1.extra'));
     }
 
+    public function test_action_checkbox_discards_the_empty_hidden_placeholder(): void
+    {
+        $action = new class extends \Encore\Admin\Actions\Action {
+            public function form()
+            {
+                $this->checkbox('categories', 'Categories')->options([1 => 'One', 2 => 'Two']);
+            }
+        };
+
+        $request = Request::create('/admin/_handle_action_', 'POST', [
+            'categories' => ['1', ''],
+        ]);
+        $action->validate($request);
+        $this->assertSame(['1'], request()->input('categories'));
+
+        $request = Request::create('/admin/_handle_action_', 'POST', [
+            'categories' => [''],
+        ]);
+        $action->validate($request);
+        $this->assertSame([], request()->input('categories'));
+    }
+
+    public function test_tags_submission_discards_the_empty_hidden_placeholder(): void
+    {
+        $field = new Tags('tags', ['Tags']);
+
+        $this->assertSame(['tags' => ['alpha']],
+            Form\SubmissionInput::onlyFields(['tags' => ['alpha', '']], [$field]));
+        $this->assertSame(['tags' => []],
+            Form\SubmissionInput::onlyFields(['tags' => ['']], [$field]));
+    }
+
+    public function test_collection_editor_submission_discards_the_presence_marker(): void
+    {
+        $this->assertSame(['items' => ['values' => ['a']]],
+            Form\SubmissionInput::onlyFields(['items' => ['_present' => '1', 'values' => ['a']]],
+                [new ListField('items', ['Items'])]));
+
+        $this->assertSame(['items' => ['keys' => ['key'], 'values' => ['value']]],
+            Form\SubmissionInput::onlyFields(['items' => ['_present' => '1', 'keys' => ['key'], 'values' => ['value']]],
+                [new Form\Field\KeyValue('items', ['Items'])]));
+    }
+
     public function test_action_select_initialization_matches_only_its_own_field(): void
     {
         $row = new class extends Model {};

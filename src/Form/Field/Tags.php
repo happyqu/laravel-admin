@@ -275,11 +275,27 @@ class Tags extends Field
     {
         $value = Arr::get($input, $column);
         if (is_array($value)) {
-            Arr::set($input, $column, array_values(array_filter($value,
-                static fn ($item) => $item !== null && (!is_scalar($item) || (string) $item !== ''))));
+            Arr::set($input, $column, $this->sanitizeValue($value));
         }
 
         return $input;
+    }
+
+    /**
+     * Sanitize a single submitted value.
+     *
+     * @param mixed $value
+     *
+     * @return mixed
+     */
+    public function sanitizeValue($value)
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        return array_values(array_filter($value,
+            static fn ($item) => $item !== null && (!is_scalar($item) || (string) $item !== '')));
     }
 
     protected function setupScript()

@@ -135,6 +135,22 @@ class ListField extends Field
     }
 
     /**
+     * Strip the internal empty-collection marker before handlers receive the value.
+     *
+     * @param mixed $value
+     *
+     * @return mixed
+     */
+    public function sanitizeValue($value)
+    {
+        if (is_array($value)) {
+            unset($value['_present']);
+        }
+
+        return $value;
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function render()

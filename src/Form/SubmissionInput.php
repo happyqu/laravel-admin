@@ -24,6 +24,7 @@ class SubmissionInput
                     continue;
                 }
                 $value = \Illuminate\Support\Arr::get($values, $column);
+                $value = $field->sanitizeValue($value);
                 if ($field instanceof Field\HasMany || $field instanceof Field\Embeds) {
                     $value = $field->sanitize($value);
                 }

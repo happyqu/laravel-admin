@@ -1069,11 +1069,27 @@ class Field implements Renderable
         if ($this instanceof Field\MultipleSelect) {
             $value = Arr::get($input, $column);
             if (is_array($value)) {
-                Arr::set($input, $column, array_filter($value, static fn ($item) => $item !== '' && $item !== null));
+                Arr::set($input, $column, $this->sanitizeValue($value));
             }
         }
 
         return $input;
+    }
+
+    /**
+     * Sanitize a single submitted value.
+     *
+     * @param mixed $value
+     *
+     * @return mixed
+     */
+    public function sanitizeValue($value)
+    {
+        if ($this instanceof Field\MultipleSelect && is_array($value)) {
+            return array_values(array_filter($value, static fn ($item) => $item !== '' && $item !== null));
+        }
+
+        return $value;
     }
 
     /**

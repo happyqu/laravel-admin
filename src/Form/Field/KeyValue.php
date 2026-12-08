@@ -97,6 +97,22 @@ class KeyValue extends Field
         return array_combine(array_values($value['keys'] ?? []), array_values($value['values'] ?? []));
     }
 
+    /**
+     * Strip the internal empty-collection marker before handlers receive the value.
+     *
+     * @param mixed $value
+     *
+     * @return mixed
+     */
+    public function sanitizeValue($value)
+    {
+        if (is_array($value)) {
+            unset($value['_present']);
+        }
+
+        return $value;
+    }
+
     public function render()
     {
         $this->setupScript();
