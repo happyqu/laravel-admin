@@ -53,6 +53,8 @@ class Response
      */
     protected $html = '';
 
+    protected array $dialog = [];
+
     /**
      * @return $this
      */
@@ -228,6 +230,18 @@ class Response
     }
 
     /**
+     * Set the optional structured result dialog.
+     *
+     * @return $this
+     */
+    public function dialog(array $dialog)
+    {
+        $this->dialog = array_intersect_key($dialog, array_flip(['title', 'text', 'type', 'confirmButtonText', 'data']));
+
+        return $this;
+    }
+
+    /**
      * @param \Exception $exception
      *
      * @return mixed
@@ -262,6 +276,10 @@ class Response
 
         if ($this->html) {
             $data['html'] = $this->html;
+        }
+
+        if ($this->dialog) {
+            $data['dialog'] = $this->dialog;
         }
 
         return response()->json($data);

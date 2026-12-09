@@ -127,6 +127,7 @@ return [
     'grid_items_selected'    => '{n} items selected',
     'too_many_attempts'      => 'Too many login attempts. Please try again in {seconds} seconds.',
     'action_failed'          => 'The action could not be completed.',
+    'action_dialog_rows'     => 'Showing the first :shown of :total rows.',
     'action_context_invalid' => 'This action belongs to an older or invalid page. Reload the source page and reopen the action.',
     'action_context_expired' => 'This action has expired. Reload the source page and reopen the action. Your input has been kept.',
     'action_open_required'   => 'Open and confirm the action before submitting it.',

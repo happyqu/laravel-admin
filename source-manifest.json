@@ -6397,8 +6397,8 @@
                 },
                 {
                     "path": "actions.js",
-                    "sha256": "ad1f22ca0d823a6f4ee7f50178412227f170b30af5da2b6f50e393c9c98db1b3",
-                    "bytes": 14328,
+                    "sha256": "28419fd1acd22d6cce1535f29d542b26b0673fd7eb2c274b0f7af9162a3f2d7e",
+                    "bytes": 22644,
                     "origin": "happyqu/laravel-admin action runtime"
                 },
                 {

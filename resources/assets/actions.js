@@ -38,13 +38,26 @@
     root.HappyAdminActions = api;
 
     var state = new State(), active = null, shell = null, closing = false, queued = null;
+    function failureMessage(error) {
+        var payload = error && error.responseJSON;
+        var message = $.admin.responseMessage(payload, $.admin.responseMessage(error));
+        if (message) return message;
+
+        var fallback = $('meta[name="admin-loading-text"]').attr('data-failed') || 'Unable to complete this action.';
+        if (!error) return fallback;
+        if (error.statusText === 'timeout') return fallback + ' (timeout)';
+        if (error.status === 0) return fallback + ' (network error)';
+        if (error.statusText === 'parsererror') return fallback + ' (invalid JSON response)';
+        if (error.status) return fallback + ' (HTTP ' + error.status + ')';
+
+        return fallback;
+    }
     function notify(error) {
         if (error && error.adminActionReported) return;
         if (error && typeof error === 'object') error.adminActionReported = true;
         // 401 is handled globally by laravel-admin.js (redirect to login).
         if (error && error.status === 401) return;
-        var message = $.admin.responseMessage(error && error.responseJSON, $.admin.responseMessage(error));
-        $.admin.toastr.error(message || 'Unable to complete this action.');
+        $.admin.toastr.error(failureMessage(error));
     }
     var resources = new Resources(function (kind, url) {
         var absolute = new URL(url, root.document.baseURI).href;
@@ -150,27 +163,100 @@
         if (command.action === 'location') { root.location.assign(command.value); }
         if (['open', 'download'].indexOf(command.action) !== -1) { root.open(command.value, '_blank', 'noopener'); }
     }
-    function response(data, target) {
+    function hasText(value) {
+        return typeof value === 'string' && value.trim() !== '';
+    }
+    function validDialogFields(fields) {
+        if (!Array.isArray(fields) || !fields.length) return false;
+        var keys = new Set();
+        return fields.every(function (field) {
+            if (!field || !hasText(field.key) || !hasText(field.label) || keys.has(field.key)) return false;
+            keys.add(field.key);
+            return true;
+        });
+    }
+    function dialogValue(value) {
+        return ['string', 'number', 'boolean'].indexOf(typeof value) === -1 ? '—' : String(value);
+    }
+    function dialogSummary(items) {
+        if (!validDialogFields(items)) return null;
+        var summary = $('<dl>');
+        items.forEach(function (item) {
+            $('<dt>').text(item.label).appendTo(summary);
+            $('<dd>').text(dialogValue(item.value)).appendTo(summary);
+        });
+        return summary;
+    }
+    function dialogTable(table) {
+        if (!table || !validDialogFields(table.columns) || !Array.isArray(table.rows) || !table.rows.length) return null;
+        if (!table.rows.every(function (row) { return row && typeof row === 'object' && !Array.isArray(row); })) return null;
+
+        var wrapper = $('<div class="table-responsive">');
+        var element = $('<table class="table table-bordered table-condensed">').appendTo(wrapper);
+        var heading = $('<tr>').appendTo($('<thead>').appendTo(element));
+        var body = $('<tbody>').appendTo(element);
+        table.columns.forEach(function (column) {
+            $('<th scope="col">').text(column.label).appendTo(heading);
+        });
+        table.rows.forEach(function (row) {
+            var line = $('<tr>').appendTo(body);
+            table.columns.forEach(function (column) {
+                var value = Object.prototype.hasOwnProperty.call(row, column.key) ? row[column.key] : null;
+                $('<td>').text(dialogValue(value)).appendTo(line);
+            });
+        });
+        if (Number.isInteger(table.totalRows) && table.totalRows > table.rows.length) {
+            var template = $('meta[name="admin-action-dialog-rows"]').attr('content');
+            if (!template || template === 'admin.action_dialog_rows') template = 'Showing the first :shown of :total rows.';
+            var caption = template.replace(':shown', table.rows.length).replace(':total', table.totalRows);
+            $('<caption>').text(caption).prependTo(element);
+        }
+        return wrapper;
+    }
+    function structuredDialog(dialog, failed) {
+        if (!dialog || typeof dialog !== 'object' || Array.isArray(dialog)) return null;
+        var data = dialog.data || {};
+        var summary = dialogSummary(data.summary), table = dialogTable(data.table);
+        var title = hasText(dialog.title), text = hasText(dialog.text);
+        if (!title && !text && !summary && !table) return null;
+
+        var types = ['success', 'error', 'warning', 'info'];
+        var settings = {type: types.indexOf(dialog.type) !== -1 ? dialog.type : (failed ? 'error' : 'success')};
+        if (title) settings.titleText = dialog.title;
+        if (hasText(dialog.confirmButtonText)) settings.confirmButtonText = $('<div>').text(dialog.confirmButtonText).html();
+        if (summary || table) {
+            var content = $('<div class="text-left">').append(summary, table);
+            if (text) $('<p>').css('white-space', 'pre-wrap').text(dialog.text).prependTo(content);
+            settings.html = content[0];
+            if (table) settings.width = '48em';
+        } else if (text) {
+            settings.text = dialog.text;
+        }
+        return settings;
+    }
+    function hasToast(data) {
+        return !!(data.toastr && data.toastr.type);
+    }
+    function resultPopup(data, failed) {
+        var structured = structuredDialog(data.dialog, failed);
+        if (structured) return {settings: structured, structured: true};
+        if (!data.swal) return null;
+        if (data.swal.title || data.swal.titleText || data.swal.text || data.swal.html) return {settings: data.swal};
+        if (!failed || hasToast(data)) return null;
+
+        return {settings: Object.assign({}, data.swal, {title: failureMessage({responseJSON: data})})};
+    }
+    function response(data, target, popup) {
         if (data.html !== undefined) target.html(data.html);
         var command = $.admin.isResponseError(data) ? null : (data.then || null);
-        if (data.swal) {
-            var settings = data.swal;
-            if (!settings.title && !settings.text && !settings.html) {
-                // An empty dialog tells the user nothing and only gets in the way.
-                if (!$.admin.isResponseError(data)) {
-                    if (command) runThen(command);
-                    return;
-                }
-                settings = Object.assign({}, settings, {
-                    title: $.admin.responseMessage(data) || (data.toastr && data.toastr.content)
-                        || 'Unable to complete this action.',
-                });
-            }
-            return Promise.resolve($.admin.swal(settings)).then(function () {
-                if (command) runThen(command);
+        if (popup) {
+            return Promise.resolve($.admin.swal(popup.settings)).then(function () {
+                if (!command) return;
+                if (popup.structured) afterDialogClosed(function () { runThen(command); });
+                else runThen(command);
             });
         }
-        if (data.toastr && data.toastr.type) {
+        if (hasToast(data)) {
             $.admin.toastr[data.toastr.type](data.toastr.content, '', data.toastr.options);
             // Let the toast stay visible briefly before the page goes away.
             if (command) { setTimeout(function () { runThen(command); }, 700); }
@@ -178,7 +264,7 @@
         }
         if (command) { runThen(command); }
     }
-    function send(current, data, multipart, deferDialogResponse) {
+    function send(current, data, multipart, deferPopup) {
         var method = current.method || 'POST';
         // PHP only parses multipart bodies on POST; Laravel applies the method override.
         if (multipart && method !== 'POST') {
@@ -188,18 +274,34 @@
         return Promise.resolve($.ajax({ url: current.url, method: method, data: multipart ? data : JSON.stringify(data),
             processData: false, contentType: multipart ? false : 'application/json', dataType: 'json' }))
             .then(function (result) {
-                // A dialog action renders its own result once the confirmation is gone:
-                // `response()` cannot show it earlier without it being closed away again.
-                var deferred = !!(deferDialogResponse && result.swal);
-                if (!deferred) response(result, current.target);
-                if ($.admin.isResponseError(result)) {
-                    if (deferred) return result;
-                    throw { responseJSON: result, adminActionReported: !!(result.toastr || result.swal) };
+                var failed = $.admin.isResponseError(result), popup = resultPopup(result, failed);
+                if (deferPopup && popup) return {data: result, popup: popup};
+
+                var form = current.mode === 'form' ? shell : null;
+                var closeForm = form && result.status === true && !failed;
+                function present() { response(result, current.target, popup); }
+                if (form && popup && popup.structured) {
+                    function presentAfterConfirmation() { afterDialogClosed(present); }
+                    if (closeForm) {
+                        state.unlock();
+                        form.one('hidden.bs.modal', presentAfterConfirmation).modal('hide');
+                    } else {
+                        // Keep focus inside Bootstrap's still-open form modal.
+                        popup.settings.target = form[0];
+                        popup.settings.keydownListenerCapture = true;
+                        presentAfterConfirmation();
+                    }
+                } else {
+                    present();
+                    if (closeForm) {
+                        state.unlock();
+                        form.modal('hide');
+                    }
                 }
-                if (result.status === true && shell && current.mode === 'form') {
-                    state.unlock(); shell.modal('hide');
+                if (failed) {
+                    throw { responseJSON: result, adminActionReported: !!(popup || hasToast(result)) };
                 }
-                return result;
+                return {data: result};
             }).catch(function (error) {
                 if (current.mode === 'form' && error.status === 422) showErrors(error);
                 else notify(error);
@@ -238,8 +340,9 @@
         Promise.resolve($.admin.swal(settings)).then(function (result) {
             // preConfirm must finish closing the confirmation before opening its result,
             // and a failed result deserves the same result popup as a successful one.
-            if (!result || !result.value || !result.value.swal) return;
-            afterDialogClosed(function () { response(result.value, current.target); });
+            var value = result && result.value;
+            if (!value || !value.popup) return;
+            afterDialogClosed(function () { response(value.data, current.target, value.popup); });
         }).catch(function () {});
     }
     function open(button) {

@@ -127,6 +127,7 @@ return [
     'grid_items_selected'    => '已选择 {n} 项',
     'too_many_attempts'      => '登录尝试次数过多，请在 {seconds} 秒后重试。',
     'action_failed'          => '操作失败！',
+    'action_dialog_rows'     => '展示前 :shown 条，共 :total 条。',
     'action_context_invalid' => '此操作来自旧页面或凭据无效，请刷新来源页面后重新打开操作。',
     'action_context_expired' => '此操作凭据已过期，请刷新来源页面后重新打开操作，已填写的内容会保留。',
     'action_open_required'   => '请先打开并确认操作，再提交。',

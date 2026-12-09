@@ -25,6 +25,80 @@ $action = (new CallbackRowAction())
 
 `form()` 和 `dialog()` 不能声明在同一个类上；对已声明其中任意一个的 Action 调用 `setDialog()` 会抛出 `LogicException`，避免 setter 静默覆盖类自身的配置。
 
+## 结构化结果弹窗
+
+Action 执行完成后，可以在响应顶层返回可选的 `dialog`，用 `dialog.data` 展示统计和明细。执行前的确认由 `setDialog()` 或 `Action::dialog()` 配置。下面的订单导入示例允许跳过个别记录，因此以成功状态返回，并用警告样式展示跳过原因。
+
+```json
+{
+  "status": true,
+  "dialog": {
+    "title": "订单导入完成",
+    "type": "warning",
+    "confirmButtonText": "知道了",
+    "data": {
+      "summary": [
+        { "key": "imported", "label": "成功导入", "value": 18 },
+        { "key": "skipped", "label": "跳过", "value": 2 }
+      ],
+      "table": {
+        "columns": [
+          { "key": "row", "label": "行号" },
+          { "key": "orderNo", "label": "订单号" },
+          { "key": "reason", "label": "跳过原因" }
+        ],
+        "rows": [
+          { "row": 7, "orderNo": "A1007", "reason": "订单号已存在" },
+          { "row": 12, "orderNo": "A1012", "reason": "缺少收货地址" }
+        ],
+        "totalRows": 2
+      }
+    }
+  },
+  "then": { "action": "refresh", "value": true }
+}
+```
+
+### 数据约定
+
+| 字段 | 约定 |
+| --- | --- |
+| `dialog.title`、`dialog.text` | 可选的标题和正文。有效的 `data` 也可单独构成弹窗内容。 |
+| `dialog.type` | 可选的显示样式，支持 `success`、`error`、`warning`、`info`。缺省时按外层 `status` 选择 `success` 或 `error`。 |
+| `dialog.confirmButtonText` | 可选的按钮文案。缺省时使用弹窗组件的默认文案。 |
+| `dialog.data.summary` | 可选的键值列表，按数组顺序展示。每项有 `key`、`label` 和 `value`，`key` 在列表内唯一。 |
+| `dialog.data.table` | 可选的明细表。按 `columns` 的顺序渲染表头和单元格，每列有唯一的 `key` 和可读的 `label`。每条 `rows` 记录是按列 `key` 取值的 JSON 对象。 |
+| `dialog.data.table.totalRows` | 可选的非负整数，表示截断前的明细总条数，至少等于 `rows` 的长度。省略时以 `rows` 的长度为准。 |
+
+`summary.value` 和表格单元格保留 JSON 原类型，支持字符串、数字、布尔值和 `null`。`0`、`false` 正常显示，`null` 和缺失值显示为 `—`。后端可省略空区块，前端跳过空区块和格式无效的区块，并继续渲染有效内容。
+
+批量操作可在服务端截断 `table.rows`。当 `totalRows` 大于返回条数时，弹窗显示类似「展示前 50 条，共 247 条」的提示。`summary` 按完整执行结果统计。
+
+### PHP 接口与前端行为
+
+`Response::dialog(array $dialog)` 设置弹窗数据，`Response::send()` 仅在设置后输出该字段。业务成败由 `success()` 或 `error()` 设置。这两个方法的消息也可以作为旧版前端的提示。
+
+```php
+return $this->response()
+    ->success('订单导入完成')
+    ->dialog([
+        'title' => '订单导入完成',
+        'type' => 'warning',
+        'data' => ['summary' => $summary, 'table' => $table],
+    ])
+    ->refresh();
+```
+
+- 直接执行的 Action 收到响应后展示结果。确认型 Action 等执行前的确认弹窗关闭后再展示结果。表单提交成功时先关闭表单，失败时保留表单和输入。HTTP 422 继续显示字段错误。
+- 每个响应只显示一条提示。优先展示有内容的 `dialog`，没有可展示内容时依次回退到现有的 `swal`、`toastr`。成功响应在结果弹窗关闭后执行一次 `then`，失败响应仅展示结果。
+- 标题、正文、按钮文案、摘要标签与值、表头和单元格都按纯文本处理。前端用 DOM 构建明细表并逐格写入文本，传给 SweetAlert2 的自定义按钮文案先转义。
+
+### 验收标准
+
+- PHP 序列化测试覆盖可选字段、链式调用，以及结构化数据与 `status`、`then` 和旧提示共存。
+- 前端测试覆盖直接执行、确认后执行和表单提交，验证结果弹窗时序、失败时保留输入、HTTP 422 字段错误、无效内容回退，以及 `then` 只执行一次。
+- 渲染测试覆盖空区块、列顺序、缺失值、`0`、`false`、含 HTML 字符的纯文本和截断计数。
+
 ## 名称
 
 `setName()` 设置按钮文案。配置的名称会随签名上下文传递，因此执行时的 Action 与页面渲染时的文案一致。直接给 `$name` 赋值仍然只影响渲染，不进入凭据。
