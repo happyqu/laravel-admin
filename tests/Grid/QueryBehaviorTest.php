@@ -63,6 +63,23 @@ class QueryBehaviorTest extends TestCase
         Facade::clearResolvedInstance('request');
     }
 
+    public function test_export_links_preserve_filters_after_html_decoding(): void
+    {
+        $filters = ['pin' => '123', 'is_agree_pyq' => '', 'reg_source_page' => '', 'page' => '2'];
+        $this->request($filters);
+        $grid = (new Grid(new ReviewChild()))->resource('/admin/records');
+        $html = $grid->renderExportButton();
+
+        preg_match_all('/href="([^"]+)"/', $html, $links);
+        $this->assertCount(4, $links[1]);
+        foreach (['all', 'all', 'page:2', 'selected:__rows__'] as $index => $scope) {
+            $href = $links[1][$index];
+            $this->assertStringContainsString('&amp;reg_source_page=', $href);
+            parse_str(parse_url(html_entity_decode($href), PHP_URL_QUERY), $query);
+            $this->assertSame($filters + ['_export_' => $scope], $query);
+        }
+    }
+
     public function test_relation_queries_and_chunks_keep_the_parent_and_grid_filters(): void
     {
         $parent = new ReviewParent();
