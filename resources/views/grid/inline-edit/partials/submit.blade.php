@@ -55,6 +55,7 @@ $(document).off('click.adminPage', '.{{ $trigger }}-content .ie-submit').on('cli
                 .data('original', val);
 
             $('[data-toggle="popover"]').popover('hide');
+            $trigger.trigger('admin:inline-saved');
         },
         error: function (xhr) {
             if (xhr.status === 422) {

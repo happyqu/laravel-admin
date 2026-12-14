@@ -35,6 +35,7 @@
                         $.admin.toastr.warning($.admin.responseMessage(data));
                     } else {
                         $.admin.toastr.success($.admin.responseMessage(data));
+                        $switch.trigger('admin:inline-saved');
                     }
                 }).fail(function (xhr) {
                     failed = true;

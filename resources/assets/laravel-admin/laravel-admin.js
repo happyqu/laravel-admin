@@ -335,6 +335,12 @@ $('#totop').on('click', function (e) {
         return (data && (data.message || data.msg)) || fallback;
     };
 
+    // Direct actions and inline confirmations carry the row version from render time.
+    $(document).on('admin:inline-saved', function (event) {
+        var row = $(event.target).parents('tr').has('[data-admin-action][data-admin-mode="direct"], [data-admin-action][data-admin-dialog]').first();
+        if (row.length) $.admin.reload({adminLoading: false});
+    });
+
     $.admin.reload = function (options) {
         if ($.admin.navigate) {
             return $.admin.navigate(window.location.href, $.extend({}, options, {replace: true}));

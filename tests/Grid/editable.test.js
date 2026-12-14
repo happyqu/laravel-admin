@@ -43,6 +43,28 @@ function submit(w, form, value) {
     form.submit(w.$.Event('submit'));
 }
 
+test('editable refreshes stale row actions only after a successful save', () => {
+    for (const mode of ['direct', 'dialog', 'form']) {
+        const { w, calls } = page();
+        try {
+            let reloads = 0;
+            w.$.admin.reload = () => reloads++;
+            const row = w.$('<table><tbody><tr><td></td></tr></tbody></table>').appendTo('body').find('tr');
+            row.find('td').append(w.$('[data-url="/admin/title/7"]'));
+            const action = w.$('<button data-admin-action="old">').attr('data-admin-mode', mode);
+            if (mode === 'dialog') action.attr('data-admin-dialog', '{}');
+            row.append(w.$('<td>').append(action));
+            const { form } = open(w);
+            submit(w, form, 'new');
+            calls[0].request.resolve({ status: false });
+            assert.equal(reloads, 0);
+            submit(w, form, 'new');
+            calls[1].request.resolve({ status: true });
+            assert.equal(reloads, mode === 'form' ? 0 : 1, mode);
+        } finally { w.close(); }
+    }
+});
+
 test('editable keeps rejected values open and commits only after a successful retry', () => {
     const { w, notices, calls } = page();
     try {

@@ -191,6 +191,7 @@ class Editable extends AbstractDisplayer
     "success":function(response, newValue){
         if (response && response.status){
             $.admin.toastr.success(response.message, '', {positionClass:"toast-top-center"});
+            $(this).trigger('admin:inline-saved');
         } else {
             var message = response && (response.message || response.msg);
             if (typeof message !== 'string' || !message) {
