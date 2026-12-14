@@ -325,6 +325,7 @@
     function showDialog(current, settings, sequence) {
         settings = Object.assign({}, settings);
         settings.preConfirm = function (value) {
+            if (current.target.attr('data-admin-stale')) return Promise.resolve();
             if (!state.current(sequence) || !state.lock()) return Promise.reject();
             function execute() {
                 var data = new root.FormData();
@@ -346,6 +347,11 @@
         }).catch(function () {});
     }
     function open(button) {
+        var stale = button.attr('data-admin-stale');
+        if (stale) {
+            if (stale === 'retry') $.admin.reload();
+            return;
+        }
         if (closing) { queued = button; return; }
         var sequence = state.open();
         if (sequence === null) return;

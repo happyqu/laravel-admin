@@ -668,3 +668,28 @@ for (const action of ['/admin/logs/file/delete', '/admin/logs/delete-all']) {
         await task;
     });
 }
+
+test('inline save invalidates fixed and detached actions until navigation replaces their tickets', async t => {
+    const markup = token => `<div class="tables-container">
+        <table><tr data-key="7"><td><input id="edit"></td></tr></table>
+        <table><tr data-key="7"><td><a id="run" data-_key="7" data-admin-mode="direct"
+            data-admin-action="${token}" data-admin-execute="/execute">Run</a></td></tr></table></div>
+        <div id="grid-context-menu"><a id="delete" data-_key="7" data-admin-mode="dialog"
+            data-admin-action="${token}" data-admin-dialog="{}" data-admin-execute="/delete">Delete</a></div>`;
+    const app = await page(markup('old'));
+    t.after(() => app.window.close());
+    let confirmation;
+    app.$.admin.swal = settings => { confirmation = settings; return Promise.resolve({}); };
+    app.window.eval(read('resources/assets/actions.js'));
+    app.$('#delete').trigger('click');
+    app.$('#edit').trigger('admin:inline-saved');
+    app.$('#run').trigger('click');
+    await confirmation.preConfirm();
+    assert.equal(app.requests.length, 1);
+    assert.equal(app.requests[0].options.type, 'GET');
+    app.requests[0].resolve(html(markup('fresh')));
+    await until(() => app.$('#run').attr('data-admin-action') === 'fresh');
+    app.$('#run').trigger('click');
+    assert.equal(JSON.parse(app.requests[1].options.data)._action_token, 'fresh');
+    app.requests[1].resolve({ status: true });
+});

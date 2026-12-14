@@ -337,8 +337,29 @@ $('#totop').on('click', function (e) {
 
     // Direct actions and inline confirmations carry the row version from render time.
     $(document).on('admin:inline-saved', function (event) {
-        var row = $(event.target).parents('tr').has('[data-admin-action][data-admin-mode="direct"], [data-admin-action][data-admin-dialog]').first();
-        if (row.length) $.admin.reload({adminLoading: false});
+        var row = $(event.target).closest('tr[data-key]');
+        if (!row.length) row = $(event.target).closest('tr');
+        var key = row.attr('data-key');
+        var actions = row.find('[data-admin-action]');
+        // Fixed columns use separate tables. Context menus move outside the row.
+        if (key != null) {
+            var copies = row.closest('.tables-container').find('tr[data-key]').filter(function () {
+                return this.getAttribute('data-key') === key;
+            });
+            actions = actions.add(copies.find('[data-admin-action]')).add(
+                $('#grid-context-menu [data-admin-action]').filter(function () {
+                    return this.getAttribute('data-_key') === key;
+                })
+            );
+        }
+        actions = actions.filter('[data-admin-mode="direct"], [data-admin-dialog]');
+        if (!actions.length) return;
+
+        // Keep the marker on detached nodes too, in case a confirmation is already open.
+        actions.attr('data-admin-stale', 'pending');
+        Promise.resolve($.admin.reload()).then(function () {
+            actions.attr('data-admin-stale', 'retry');
+        });
     });
 
     $.admin.reload = function (options) {
