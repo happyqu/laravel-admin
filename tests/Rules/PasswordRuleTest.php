@@ -196,11 +196,19 @@ class PasswordRuleTest extends TestCase
         $this->app->instance('hash', $hasher);
         foreach ([\Encore\Admin\Console\CreateUserCommand::class, \Encore\Admin\Console\ResetPasswordCommand::class] as $class) {
             PasswordCommandUser::$savedPassword = null;
-            $command = $this->getMockBuilder($class)->onlyMethods(['ask', 'secret', 'error', 'info'])->getMock();
+            $create = $class === \Encore\Admin\Console\CreateUserCommand::class;
+            $methods = ['ask', 'secret', 'error', 'info'];
+            if ($create) {
+                $methods[] = 'choice';
+            }
+            $command = $this->getMockBuilder($class)->onlyMethods($methods)->getMock();
+            if ($create) {
+                $command->expects($this->once())->method('choice')->willReturn(['operator']);
+            }
             $command->method('ask')->willReturn('user');
             $command->expects($this->once())->method('error')->with('Use six digits.');
             $command->method('info');
-            $answers = $class === \Encore\Admin\Console\CreateUserCommand::class
+            $answers = $create
                 ? ['Abcdefg1$', '123456'] : ['Abcdefg1$', '123456', '123456'];
             $command->expects($this->exactly(count($answers)))->method('secret')->willReturnOnConsecutiveCalls(...$answers);
             $command->handle();
@@ -217,11 +225,15 @@ class PasswordCommandUser
     public static function query() { return new self(); }
     public function where($column, $value) { return $this; }
     public function first() { return $this; }
-    public function save() { self::$savedPassword = $this->password; }
+    public function save() { self::$savedPassword = $this->password; return true; }
     public function roles() { return new class { public function attach($roles) {} }; }
+    public function getConnection() { return new class { public function transaction(callable $fn) { return $fn(); } }; }
 }
 
-class PasswordCommandRole
+class PasswordCommandRole extends \Illuminate\Database\Eloquent\Model
 {
-    public static function all() { return collect([(object) ['name' => 'administrator']]); }
+    public static function all($columns = ['*'])
+    {
+        return new \Illuminate\Database\Eloquent\Collection([(new self())->forceFill(['id' => 1, 'name' => 'operator'])]);
+    }
 }

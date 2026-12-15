@@ -26,6 +26,8 @@ trait CanExportGrid
             return;
         }
 
+        abort_unless($this->showExportBtn(), 403);
+
         // clear output buffer.
         if (ob_get_length()) {
             ob_end_clean();

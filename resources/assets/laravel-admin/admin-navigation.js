@@ -160,7 +160,7 @@
                 // Images or fonts loaded after the swap can clamp the first
                 // restore; retry once the layout has settled.
                 setTimeout(function () {
-                    if (window.pageYOffset < restore) { window.scrollTo(0, restore); }
+                    if (id === sequence && window.pageYOffset < restore) { window.scrollTo(0, restore); }
                 }, 60);
             }
             $(document).trigger('admin:navigated', [url]);
@@ -276,6 +276,7 @@
     };
     $.admin.submitForm = function (form, submitter) {
         if (!$.admin.canSubmitForm(form)) { return Promise.resolve(false); }
+        if ($.admin.prepareDependentSelects && !$.admin.prepareDependentSelects(form)) { return Promise.resolve(false); }
         if ($.admin.datepicker && !$.admin.datepicker.prepare(form)) { return Promise.resolve(false); }
         if (!form.noValidate && !(submitter && submitter.formNoValidate) && !form.reportValidity()) {
             return Promise.resolve(false);

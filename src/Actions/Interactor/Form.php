@@ -401,7 +401,9 @@ class Form extends Interactor
     public function validate(Request $request)
     {
         $this->build();
-        $failed = \Encore\Admin\Form\SubmissionValidator::failed($this->fields, $request->all());
+        $input = $request->all();
+        $context = \Encore\Admin\Form\Cascade::context($this->fields, $input);
+        $failed = \Encore\Admin\Form\SubmissionValidator::failed($this->fields, $input, null, $context);
         $errors = new MessageBag;
         foreach ($failed as $validator) {
             $errors = $errors->merge($validator->messages());
@@ -409,8 +411,8 @@ class Form extends Interactor
         if ($errors->any()) {
             throw ValidationException::withMessages($errors->toArray());
         }
-        $values = \Encore\Admin\Form\SubmissionInput::onlyFields($request->input(), $this->fields);
-        $files = \Encore\Admin\Form\SubmissionInput::onlyFields($request->allFiles(), $this->fields);
+        $values = \Encore\Admin\Form\SubmissionInput::onlyFields($request->input(), $this->fields, $context);
+        $files = \Encore\Admin\Form\SubmissionInput::onlyFields($request->allFiles(), $this->fields, $context);
         foreach ($this->fields as $field) {
             if (!$field->isWritable()) {
                 foreach ((array) $field->column() as $column) {

@@ -11,6 +11,7 @@ use Illuminate\Database\ConnectionResolver;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\MySqlConnection;
+use Illuminate\Database\SQLiteConnection;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Facade;
@@ -428,6 +429,52 @@ class QueryBehaviorTest extends TestCase
         $this->assertSame([7, '%needle%', '1', '2'], $query->getBindings());
         $this->assertSame($query->toSql(), $exporter->getQuery()->toSql());
         $this->assertSame($query->getBindings(), $exporter->getQuery()->getBindings());
+    }
+
+    public function test_csv_uses_export_scope_page_and_keeps_filters(): void
+    {
+        if (!in_array('sqlite', \PDO::getAvailableDrivers(), true)) {
+            $this->markTestSkipped('SQLite is required for streamed export regression.');
+        }
+        $connection = new SQLiteConnection(new \PDO('sqlite::memory:'), ':memory:');
+        $resolver = new ConnectionResolver(['review' => $connection]);
+        $resolver->setDefaultConnection('review');
+        Model::setConnectionResolver($resolver);
+        $connection->statement('create table children (id integer primary key, active integer, title text)');
+        $connection->table('children')->insert([
+            ['id' => 1, 'active' => 1, 'title' => 'first'],
+            ['id' => 2, 'active' => 1, 'title' => 'second'],
+            ['id' => 3, 'active' => 0, 'title' => 'filtered'],
+            ['id' => 4, 'active' => 1, 'title' => 'backslash\\"quote'],
+            ['id' => 5, 'active' => 1, 'title' => 'last'],
+        ]);
+        $this->request(['page' => '1', 'per_page' => '2', 'active' => '1']);
+        $grid = new Grid(new ReviewChild());
+        $grid->column('title', 'Title');
+        $grid->filter(fn ($filter) => $filter->equal('active'));
+        $grid->model()->orderBy('id');
+        $exporter = (new Grid\Exporters\CsvExporter($grid))->originalValue(['title'])->withScope('page:2');
+
+        $csv = $this->captureCsv(fn () => $exporter->export());
+        $lines = explode("\n", trim(substr($csv, 3)));
+        $this->assertSame([['Title'], ['backslash\\"quote'], ['last']], array_map(
+            static fn ($line) => str_getcsv($line, escape: ''), $lines
+        ));
+    }
+
+    public function test_grid_with_export_disabled_does_not_start_export(): void
+    {
+        $this->request(['_export_' => 'all']);
+        $grid = (new Grid(new ReviewChild()))->disableExport();
+
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectExceptionCode(0);
+        try {
+            $grid->render();
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+            throw $exception;
+        }
     }
 
     public function test_csv_respects_hidden_columns_before_building_the_grid(): void

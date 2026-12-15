@@ -2,61 +2,30 @@
 
 namespace Database\Seeders;
 
-use DB;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DummyClass extends Seeder
 {
-    /**
-     * Run the database seeds.
-     *
-     * @return void
-     */
     public function run()
     {
-        // base tables
-        \ClassMenu::truncate();
-        \ClassMenu::insert(
-            ArrayMenu
-        );
+        $connection = DB::connection(config('admin.database.connection') ?: config('database.default'));
+        $tables = DummyTables;
 
-        \ClassPermission::truncate();
-        \ClassPermission::insert(
-            ArrayPermission
-        );
+        $connection->transaction(function () use ($connection, $tables) {
+            // Check even the omitted user assignments before inserting roles with source IDs.
+            foreach (['menu_table', 'permissions_table', 'roles_table', 'role_menu_table',
+                'role_permissions_table', 'users_table', 'role_users_table', 'user_permissions_table'] as $key) {
+                if ($connection->table(config('admin.database.'.$key))->exists()) {
+                    throw new \RuntimeException('This admin seed requires empty admin tables; no data was changed.');
+                }
+            }
 
-        \ClassRole::truncate();
-        \ClassRole::insert(
-            ArrayRole
-        );
-
-        // pivot tables
-        DB::table('TableRoleMenu')->truncate();
-        DB::table('TableRoleMenu')->insert(
-            ArrayPivotRoleMenu
-        );
-
-        DB::table('TableRolePermissions')->truncate();
-        DB::table('TableRolePermissions')->insert(
-            ArrayPivotRolePermissions
-        );
-
-        // users tables
-        \ClassUsers::truncate();
-        \ClassUsers::insert(
-            ArrayUsers
-        );
-
-        DB::table('TableRoleUsers')->truncate();
-        DB::table('TableRoleUsers')->insert(
-            ArrayPivotRoleUsers
-        );
-
-        DB::table('TablePermissionsUsers')->truncate();
-        DB::table('TablePermissionsUsers')->insert(
-            ArrayPivotPermissionsUsers
-        );
-
-        // finish
+            foreach ($tables as $key => $rows) {
+                if ($rows !== []) {
+                    $connection->table(config('admin.database.'.$key))->insert($rows);
+                }
+            }
+        });
     }
 }

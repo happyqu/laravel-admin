@@ -693,3 +693,56 @@ test('inline save invalidates fixed and detached actions until navigation replac
     assert.equal(JSON.parse(app.requests[1].options.data)._action_token, 'fresh');
     app.requests[1].resolve({ status: true });
 });
+
+for (const response of ['success', 'failure']) {
+    test(`confirming an invalidated row action explains it was not executed after refresh ${response}`, async t => {
+        const app = await page(`<div class="tables-container"><table><tr data-key="7"><td><input id="edit">
+            <a id="action" data-_key="7" data-admin-mode="dialog" data-admin-action="old" data-admin-dialog="{}" data-admin-execute="/execute">Run</a>
+            </td></tr></table></div>`);
+        t.after(() => app.window.close());
+        app.$('<meta name="admin-action-row-stale" content="这一行刚更新，操作未执行。">').appendTo('head');
+        const warnings = [];
+        app.$.admin.toastr.warning = message => warnings.push(message);
+        let confirmation, finish;
+        app.$.admin.swal = settings => {
+            confirmation = settings;
+            return new Promise(resolve => { finish = resolve; });
+        };
+        app.window.eval(read('resources/assets/actions.js'));
+        app.$('#action').trigger('click');
+        app.$('#edit').trigger('admin:inline-saved');
+        assert.equal(app.requests.length, 1);
+        if (response === 'success') {
+            app.requests[0].resolve(html('<p>Fresh list</p>'));
+            await until(() => app.$('#action').length === 0);
+        } else {
+            app.requests[0].reject(500);
+            await until(() => app.$('#action').attr('data-admin-stale') === 'retry');
+        }
+        finish({value: await confirmation.preConfirm(true)});
+        await until(() => warnings.length === 1);
+        assert.deepEqual(warnings, ['这一行刚更新，操作未执行。']);
+        assert.equal(app.requests.length, 1);
+    });
+}
+
+test('the delayed scroll restore cannot move a newer page', async t => {
+    const app = await page('<p>Start</p>');
+    t.after(() => app.window.close());
+    const schedule = app.window.setTimeout.bind(app.window);
+    let retry;
+    app.window.setTimeout = (callback, delay, ...args) => {
+        if (delay === 60) { retry = callback; return; }
+        return schedule(callback, delay, ...args);
+    };
+    const first = app.$.admin.navigate('/admin/first', {scroll: 240});
+    app.requests[0].resolve(html('<p>First</p>'));
+    await first;
+    assert.equal(app.scroll(), 240);
+    assert.equal(typeof retry, 'function');
+    const next = app.$.admin.navigate('/admin/next');
+    app.requests[1].resolve(html('<p>Next</p>'));
+    await next;
+    retry();
+    assert.equal(app.scroll(), 0);
+});

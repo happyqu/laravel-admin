@@ -258,28 +258,42 @@ test('reset restores the original province and city and discards a pending optio
 });
 
 for (const [fixture, prefix] of [[fixtures.asyncForm, ''], [fixtures.asyncFilter, 'async_']]) {
-    test(`a failed parent options request keeps the saved city (${prefix || 'form'})`, () => {
-        const { w, requests } = page(fixture);
-        try {
-            const parent = w.$(`select[name="${prefix}province_id"]`);
-            const city = w.$(`select[name="${prefix}city_id"]`);
-            const form = city.closest('form')[0];
-            assert.equal(city.val(), 'b');
+    for (const outcome of ['failed', 'missing']) {
+        test(`an unavailable saved parent preserves the child and blocks a partial submit (${prefix || 'form'}, ${outcome})`, async () => {
+            const { w, requests } = page(fixture);
+            try {
+                const parent = w.$(`select[name="${prefix}province_id"]`);
+                const city = w.$(`select[name="${prefix}city_id"]`);
+                const form = city.closest('form')[0];
+                if (outcome === 'failed') requests[0].reject();
+                else requests[0].resolve([{ id: '1', text: 'Second' }]);
 
-            // The parent list never arrives, so its value stays empty.
-            requests[0].reject();
-            assert.equal(parent.val(), '');
-            assert.equal(city.val(), 'b');
-            assert.deepEqual(ids(city), ['', 'b']);
-            assert.equal(city.attr('aria-busy'), undefined);
-            assert.equal(new w.FormData(form).getAll(`${prefix}city_id`).at(-1), 'b');
-            assert.equal(form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })), true);
+                assert.equal(parent[0].value, '');
+                assert.equal(city.val(), 'b');
+                assert.deepEqual(ids(city), ['', 'b']);
+                assert.equal(city.attr('aria-busy'), undefined);
+                assert.ok(city.siblings('[role="status"]').text());
+                assert.equal(form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })), false);
 
-            // Opening the child must not request options for an unknown parent.
-            city.select2('open');
-            assert.equal(requests.length, 1);
-        } finally { w.close(); }
-    });
+                form.reset();
+                await new Promise(resolve => w.setTimeout(resolve, 0));
+                assert.equal(city.val(), 'b');
+                assert.equal(form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })), false);
+
+                city.select2('open');
+                assert.equal(requests.length, 1);
+                if (outcome === 'missing') {
+                    parent.val('1').trigger('change');
+                    requests[1].resolve(fixtures.endpoint.second.items);
+                    city.val('c').trigger('change');
+                    const formData = new w.FormData(form);
+                    assert.equal(formData.getAll(`${prefix}province_id`).at(-1), '1');
+                    assert.equal(formData.getAll(`${prefix}city_id`).at(-1), 'c');
+                    assert.equal(form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })), true);
+                }
+            } finally { w.close(); }
+        });
+    }
 }
 
 test('a blocked submit keeps other submit listeners working and tells the user', () => {

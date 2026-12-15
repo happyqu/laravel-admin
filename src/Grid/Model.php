@@ -64,6 +64,8 @@ class Model
      */
     protected $usePaginate = true;
 
+    protected ?int $paginationPage = null;
+
     /**
      * The query string variable used to store the per-page.
      *
@@ -138,6 +140,16 @@ class Model
     public function usePaginate($use = true)
     {
         $this->usePaginate = $use;
+    }
+
+    public function setPaginationPage(int $page): void
+    {
+        $this->paginationPage = $page;
+    }
+
+    public function getResolvedPerPage(): int
+    {
+        return (int) $this->resolvePerPage($this->findQueryByMethod('paginate'))[0];
     }
 
     /**
@@ -477,6 +489,12 @@ class Model
         if (($name = $this->grid?->getName()) && !isset($arguments[2])) {
             $arguments[1] = $arguments[1] ?? ['*'];
             $arguments[2] = "{$name}_page";
+        }
+
+        if ($this->paginationPage !== null) {
+            $arguments[1] = $arguments[1] ?? ['*'];
+            $arguments[2] = $arguments[2] ?? 'page';
+            $arguments[3] = $this->paginationPage;
         }
 
         return $arguments;

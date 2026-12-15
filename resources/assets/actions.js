@@ -104,7 +104,9 @@
                 if (queued) { var next = queued; queued = null; open(next); }
             });
             shell.on('submit.happyAdminAction', 'form', function (event) {
+                if (event.isDefaultPrevented()) return;
                 event.preventDefault();
+                if ($.admin.prepareDependentSelects && !$.admin.prepareDependentSelects(this)) return;
                 if ($.admin.datepicker && !$.admin.datepicker.prepare(this)) return;
                 if (!active || !state.lock()) return;
                 var form = this, current = active;
@@ -250,10 +252,15 @@
         if (data.html !== undefined) target.html(data.html);
         var command = $.admin.isResponseError(data) ? null : (data.then || null);
         if (popup) {
-            return Promise.resolve($.admin.swal(popup.settings)).then(function () {
+            return Promise.resolve($.admin.swal(popup.settings)).then(function (result) {
                 if (!command) return;
-                if (popup.structured) afterDialogClosed(function () { runThen(command); });
-                else runThen(command);
+                if (!popup.structured) {
+                    runThen(command);
+                } else if (['open', 'download'].indexOf(command.action) !== -1) {
+                    if (result && result.value) runThen(command);
+                } else {
+                    afterDialogClosed(function () { runThen(command); });
+                }
             });
         }
         if (hasToast(data)) {
@@ -322,11 +329,19 @@
             return this.classList.contains(name);
         }).map(function () { return this.getAttribute('data-id'); }).get();
     }
+    function warnStaleRow() {
+        var message = $('meta[name="admin-action-row-stale"]').attr('content');
+        if (!message || message === 'admin.action_row_stale') {
+            message = 'The row changed and this action did not run. Refresh the list and reopen the action.';
+        }
+        $.admin.toastr.warning(message, '', {positionClass: 'toast-top-center'});
+    }
     function showDialog(current, settings, sequence) {
         settings = Object.assign({}, settings);
         settings.preConfirm = function (value) {
-            if (current.target.attr('data-admin-stale')) return Promise.resolve();
-            if (!state.current(sequence) || !state.lock()) return Promise.reject();
+            if (!state.current(sequence)) return Promise.reject();
+            if (current.target.attr('data-admin-stale')) return Promise.resolve({staleRow: true});
+            if (!state.lock()) return Promise.reject();
             function execute() {
                 var data = new root.FormData();
                 append(data, '_input', value);
@@ -342,6 +357,10 @@
             // preConfirm must finish closing the confirmation before opening its result,
             // and a failed result deserves the same result popup as a successful one.
             var value = result && result.value;
+            if (value && value.staleRow) {
+                afterDialogClosed(warnStaleRow);
+                return;
+            }
             if (!value || !value.popup) return;
             afterDialogClosed(function () { response(value.data, current.target, value.popup); });
         }).catch(function () {});

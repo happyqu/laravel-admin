@@ -15,33 +15,36 @@ class AdminTablesSeeder extends Seeder
      */
     public function run(?string $password = null)
     {
-        // Only an empty installation may be seeded. Truncating lookup tables next to an
-        // existing administrator would erase host-defined roles, permissions and menus.
+        // Do not prompt or overwrite settings on an initialized installation.
         if ($this->isInitialized()) {
             return;
         }
         $password = $this->initialPassword($password);
 
-        // create a user.
-        Administrator::truncate();
-        Administrator::create([
+        // DML only: MySQL TRUNCATE implicitly commits and would break rollback.
+        (new Administrator())->getConnection()->transaction(function () use ($password) {
+            if ($this->isInitialized()) {
+                return;
+            }
+
+            $this->seedDefaults(Hash::make($password));
+        });
+    }
+
+    protected function seedDefaults(string $passwordHash): void
+    {
+        $admin = Administrator::create([
             'username' => 'admin',
-            'password' => Hash::make($password),
+            'password' => $passwordHash,
             'name'     => 'Administrator',
         ]);
 
-        // create a role.
-        Role::truncate();
-        Role::create([
+        $role = Role::create([
             'name' => 'Administrator',
             'slug' => 'administrator',
         ]);
 
-        // add role to user.
-        Administrator::first()->roles()->save(Role::first());
-
-        //create a permission
-        Permission::truncate();
+        $admin->roles()->attach($role);
         Permission::insert([
             [
                 'name'        => 'All permission',
@@ -75,55 +78,53 @@ class AdminTablesSeeder extends Seeder
             ],
         ]);
 
-        Role::first()->permissions()->save(Permission::first());
+        $role->permissions()->attach(Permission::where('slug', '*')->firstOrFail());
 
-        // add default menus.
-        Menu::truncate();
+        Menu::create([
+            'parent_id' => 0,
+            'order'     => 1,
+            'title'     => 'Dashboard',
+            'icon'      => 'fa-bar-chart',
+            'uri'       => '/',
+        ]);
+        $menu = Menu::create([
+            'parent_id' => 0,
+            'order'     => 2,
+            'title'     => 'Admin',
+            'icon'      => 'fa-tasks',
+            'uri'       => '',
+        ]);
         Menu::insert([
             [
-                'parent_id' => 0,
-                'order'     => 1,
-                'title'     => 'Dashboard',
-                'icon'      => 'fa-bar-chart',
-                'uri'       => '/',
-            ],
-            [
-                'parent_id' => 0,
-                'order'     => 2,
-                'title'     => 'Admin',
-                'icon'      => 'fa-tasks',
-                'uri'       => '',
-            ],
-            [
-                'parent_id' => 2,
+                'parent_id' => $menu->getKey(),
                 'order'     => 3,
                 'title'     => 'Users',
                 'icon'      => 'fa-users',
                 'uri'       => 'auth/users',
             ],
             [
-                'parent_id' => 2,
+                'parent_id' => $menu->getKey(),
                 'order'     => 4,
                 'title'     => 'Roles',
                 'icon'      => 'fa-user',
                 'uri'       => 'auth/roles',
             ],
             [
-                'parent_id' => 2,
+                'parent_id' => $menu->getKey(),
                 'order'     => 5,
                 'title'     => 'Permission',
                 'icon'      => 'fa-ban',
                 'uri'       => 'auth/permissions',
             ],
             [
-                'parent_id' => 2,
+                'parent_id' => $menu->getKey(),
                 'order'     => 6,
                 'title'     => 'Menu',
                 'icon'      => 'fa-bars',
                 'uri'       => 'auth/menu',
             ],
             [
-                'parent_id' => 2,
+                'parent_id' => $menu->getKey(),
                 'order'     => 7,
                 'title'     => 'Operation log',
                 'icon'      => 'fa-history',
@@ -131,12 +132,11 @@ class AdminTablesSeeder extends Seeder
             ],
         ]);
 
-        // add role to menu.
-        Menu::find(2)->roles()->save(Role::first());
+        $menu->roles()->attach($role);
     }
 
     /**
-     * Whether any admin table already holds data that seeding would truncate.
+     * Whether any admin table already holds host or previously seeded data.
      */
     protected function isInitialized(): bool
     {

@@ -54,6 +54,18 @@
         }
     }
 
+    function unavailableMessage(state) {
+        var message = state.config.unavailable;
+        return message && message !== 'admin.select_parent_unavailable' ? message
+            : 'The saved parent option is unavailable. Choose a parent or reload the page before submitting.';
+    }
+
+    function markParentUnavailable(field, state) {
+        state.unavailableParent = true;
+        cancelLoad(field, state);
+        status(field, state, unavailableMessage(state));
+    }
+
     function load(field, state, openAfterLoad) {
         if (openAfterLoad) state.openAfterLoad = true;
         if (state.request) return;
@@ -162,11 +174,17 @@
 
             var finishingInitialization = state.pendingParent;
             state.pendingParent = false;
+            if (finishingInitialization && state.initial.parentValue !== '' && value === '') {
+                markParentUnavailable(this, state);
+                return;
+            }
+            var recovering = state.unavailableParent;
+            state.unavailableParent = false;
             if (finishingInitialization && state.initial.parentValue === value) {
                 state.parentValue = value;
                 return;
             }
-            if (!finishingInitialization && state.parentValue === value) return;
+            if (!finishingInitialization && !recovering && state.parentValue === value) return;
 
             state.parentValue = value;
             cancelLoad(this, state);
@@ -177,21 +195,22 @@
         });
     });
 
-    // The parent's own option list never arrived: unlock the children but keep
-    // whatever they already show, so a failed request cannot blank saved values.
+    // A failed parent request must not let the form replace the saved
+    // relationship with a blank parent option.
     $(document).on('admin:select-options-failed.adminDependentSelect', 'select[' + column + ']', function () {
         var parent = this;
         fieldsIn(scope(parent), dependent).each(function () {
             var state = $(this).data('adminDependentSelect');
             if (!state || state.parent !== parent) return;
             state.pendingParent = false;
+            if (state.initial.parentValue !== '' && parent.value === '') markParentUnavailable(this, state);
         });
     });
 
     $(document).on('select2:opening.adminDependentSelect', dependent, function (event) {
         var state = $(this).data('adminDependentSelect');
         if (!state || event.isDefaultPrevented()) return;
-        if (state.pendingParent) {
+        if (state.pendingParent || state.unavailableParent) {
             event.preventDefault();
             return;
         }
@@ -201,25 +220,28 @@
         if (state.parentValue !== '' && !this.hasAttribute('readonly') && !this.matches(':disabled')) load(this, state, true);
     });
 
-    document.addEventListener('submit', function (event) {
+    $.admin.prepareDependentSelects = function (form) {
         var blocked = null;
-        $(event.target).find(dependent).each(function () {
+        $(form).find(dependent).each(function () {
             var state = $(this).data('adminDependentSelect');
-            if (!state || !state.pendingParent || state.parent.value === state.initial.parentValue || this.matches(':disabled')) return;
-            var selected = $(this).val();
-            if (selected === null || selected === '' || !selected.length) return;
+            if (!state || state.parent.matches(':disabled')) return;
+            if (!state.unavailableParent && (!state.pendingParent || state.initial.parentValue === ''
+                || state.parent.value === state.initial.parentValue)) return;
             blocked = state;
-
             return false;
         });
-        if (!blocked) return;
-
-        event.preventDefault();
+        if (!blocked) return true;
         if ($.admin.toastr) {
             $.admin.toastr.warning(
-                blocked.config.loading || 'Loading...', '', {positionClass: 'toast-top-center'}
+                (blocked.unavailableParent ? unavailableMessage(blocked) : blocked.config.loading || 'Loading...'),
+                '', {positionClass: 'toast-top-center'}
             );
         }
+        return false;
+    };
+
+    document.addEventListener('submit', function (event) {
+        if (!event.defaultPrevented && !$.admin.prepareDependentSelects(event.target)) event.preventDefault();
     }, true);
 
     $(document).on('reset.adminDependentSelect', 'form', function (event) {
@@ -236,6 +258,12 @@
                 restored.add(field);
                 restore(state.parent);
                 parents.add(state.parent);
+                if (!state.pendingParent && state.initial.parentValue !== '' && state.parent.value === '') {
+                    replaceOptions(field, state.initial.options, state.initial.selected);
+                    markParentUnavailable(field, state);
+                    return;
+                }
+                state.unavailableParent = false;
                 cancelLoad(field, state);
                 state.parentValue = state.parent.value;
                 var value = state.pendingParent ? state.initial.parentValue : state.parentValue;
@@ -246,7 +274,11 @@
 
             $(form).find(dependent).each(function () { restore(this); });
             parents.forEach(function (parent) { $(parent).trigger('change.select2'); });
-            restored.forEach(function (field) { $(field).trigger('change'); });
+            restored.forEach(function (field) {
+                var $field = $(field);
+                if ($field.data('adminDependentSelect').unavailableParent) $field.trigger('change.select2');
+                else $field.trigger('change');
+            });
         }, 0);
     });
 
