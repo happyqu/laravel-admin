@@ -99,8 +99,9 @@ class MenuSearchPermissionTest extends TestCase
                 admin_static_asset($path.'?lang=en#start'));
             $this->assertSame('https://assets.example.com/prefix/'.$path.'?id=manifest', admin_static_asset($path.'?id=manifest'));
             $this->assertSame('https://example.com/map.js?v=3', admin_static_asset('https://example.com/map.js?v=3'));
-            $this->assertStringContainsString('src="https://assets.example.com/prefix/'.$path.'?v=1700000000"',
-                view('admin::partials.grid-action-panel-assets')->render());
+            $gridAssets = view('admin::partials.grid-action-panel-assets')->render();
+            $this->assertMatchesRegularExpression('~<style>\s*@media.*?visibility: hidden !important;.*?</style>\s*<link~s', $gridAssets);
+            $this->assertStringContainsString('src="https://assets.example.com/prefix/'.$path.'?v=1700000000"', $gridAssets);
             config(['admin.navigation.enabled' => true]);
             $this->assertStringContainsString('src="https://assets.example.com/prefix/vendor/laravel-admin/global-navigation.js?v=',
                 $this->renderSidebar([], 'administrator'));

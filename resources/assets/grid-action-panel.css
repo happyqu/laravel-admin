@@ -201,16 +201,3 @@
     color: #3d526f;
     font-variant-numeric: tabular-nums;
 }
-.gap-loading { cursor: wait; }
-
-@media (scripting: enabled) {
-    html:not(.gap-load-failed) [data-grid-panel]:has(> .gap-loading) {
-        display: inline-block;
-    }
-
-    html:not(.gap-load-failed) :has(> [data-grid-panel] > .gap-loading) >
-    :is(a.btn, button.btn, [data-panel-action]:has(:is(a.btn, button.btn):not(.dropdown-toggle, [data-toggle="dropdown"], [data-panel-ignore], [hidden]))):not(.dropdown-toggle, [data-toggle="dropdown"], [data-panel-ignore], [hidden]) {
-        position: absolute;
-        visibility: hidden;
-    }
-}

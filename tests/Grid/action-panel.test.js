@@ -6,7 +6,7 @@ const jquery = require('node:fs').readFileSync(require.resolve(
     '../../resources/assets/AdminLTE/plugins/jQuery/jQuery-2.1.4.min.js'), 'utf8');
 
 function setup(count, configured = false) {
-    const dom = new JSDOM('<div><span hidden data-grid-panel><span class="gap-loading">Loading</span></span><div class="btn-group"><button class="btn">Filter</button></div></div>',
+    const dom = new JSDOM('<div><span hidden data-grid-panel data-panel-pending></span><div class="btn-group"><button class="btn">Filter</button></div></div>',
         {url: 'https://example.test/admin/items', runScripts: 'outside-only'});
     const {window} = dom;
     const {document, HTMLDialogElement} = window;
@@ -37,9 +37,9 @@ function setup(count, configured = false) {
 test('short bars stay inline, long bars preserve groups and existing button nodes', () => {
     const short = setup(7);
     assert.equal(short.find('dialog'), null);
-    assert.equal(short.find('.gap-loading'), null);
+    assert.equal(short.find('[data-panel-pending]'), null);
     const {bar, find, window} = setup(10);
-    assert.equal(find('.gap-loading'), null);
+    assert.equal(find('[data-panel-pending]'), null);
     const original = find('.gap-shortcuts button');
     assert.equal(find('.gap-shortcuts').childElementCount, 3);
     assert.ok(find('.btn-group button'));

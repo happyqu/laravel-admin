@@ -222,10 +222,8 @@ class Tools implements Renderable
         $user = app()->bound('auth') ? \Encore\Admin\Facades\Admin::user() : null;
         $options['user'] = $user ? $user->getAuthIdentifier() : null;
         $options['locale'] = app()->getLocale();
-        $loading = empty($options['disabled'])
-            ? '<span class="btn btn-sm btn-default gap-loading" role="status">'.e(trans('admin.loading')).'</span>'
-            : '';
+        $pending = empty($options['disabled']) ? ' data-panel-pending' : '';
 
-        return '<span hidden data-grid-panel="'.e(json_encode($options)).'">'.$loading.'</span>'.$html;
+        return '<span hidden data-grid-panel="'.e(json_encode($options)).'"'.$pending.'></span>'.$html;
     }
 }
