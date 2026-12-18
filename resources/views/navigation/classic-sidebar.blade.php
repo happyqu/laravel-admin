@@ -3,13 +3,7 @@
 @endphp
 
 @if($menuSearchEnabled)
-    @php
-        $cssPath = 'vendor/laravel-admin/classic-menu-search.css';
-        $jsPath = 'vendor/laravel-admin/classic-menu-search.js';
-        $cssVersion = is_file(public_path($cssPath)) ? filemtime(public_path($cssPath)) : '1';
-        $jsVersion = is_file(public_path($jsPath)) ? filemtime(public_path($jsPath)) : '1';
-    @endphp
-    <link rel="stylesheet" href="{{ admin_asset($cssPath) }}?v={{ $cssVersion }}">
+    <link rel="stylesheet" href="{{ admin_static_asset('vendor/laravel-admin/classic-menu-search.css') }}">
 @endif
 
 <aside class="main-sidebar{{ empty($navigationClass) ? '' : ' '.$navigationClass }}">
@@ -46,5 +40,5 @@
 </aside>
 
 @if($menuSearchEnabled)
-    <script src="{{ admin_asset($jsPath) }}?v={{ $jsVersion }}" defer></script>
+    <script src="{{ admin_static_asset('vendor/laravel-admin/classic-menu-search.js') }}" defer></script>
 @endif

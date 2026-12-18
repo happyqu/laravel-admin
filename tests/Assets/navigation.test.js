@@ -406,6 +406,7 @@ test('new field assets load before initialization and are loaded once', async t 
         app.requests[i].resolve(body);
         await task;
     }
+    await app.$.admin.loadPageScript('/field.js');
     assert.equal(app.window.fieldLoads, 1);
     assert.equal(app.window.fieldReady, 1);
 });

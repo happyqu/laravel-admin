@@ -69,7 +69,7 @@ trait RegistersIframeTabs
 
         Admin::booted(function () use ($layerPath) {
             if (IframeTabs::isMinify() && $layerPath) {
-                Admin::css(preg_replace('/^(.+)layer\.js.*$/i', '$1theme/default/layer.css?v=iframe-tabs', $layerPath));
+                Admin::css(preg_replace('/^(.+)layer\.js.*$/i', '$1theme/default/layer.css', $layerPath));
             }
 
             if (\Request::route() && \Request::route()->getName() === 'iframes.index') {

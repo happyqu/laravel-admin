@@ -65,6 +65,8 @@
         return scripts[src];
     }
 
+    $.admin.loadPageScript = loadScript;
+
     function render(html, url, options, id) {
         var previousUrl = normalize(renderedUrl);
         var previousScroll = window.pageYOffset;
@@ -99,12 +101,14 @@
             if (id !== sequence) { return false; }
             parsed.querySelectorAll('link[rel="stylesheet"]').forEach(function (link) {
                 var href = absolute(link.getAttribute('href'), url);
-                if (!styles[href]) {
+                if (!styles[href] && !Array.prototype.some.call(document.querySelectorAll('link[rel="stylesheet"]'), function (loaded) {
+                    return loaded.href === href;
+                })) {
                     var copy = document.importNode(link, true);
                     copy.href = href;
                     document.head.appendChild(copy);
-                    styles[href] = true;
                 }
+                styles[href] = true;
             });
             $(window).trigger('admin:before-navigate');
             $(document).off('.adminPage');

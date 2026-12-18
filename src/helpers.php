@@ -192,6 +192,35 @@ if (!function_exists('admin_asset')) {
     }
 }
 
+if (!function_exists('admin_static_asset')) {
+    /**
+     * Build a URL for a script or stylesheet, versioning published package files.
+     */
+    function admin_static_asset(string $path, bool $sameOrigin = false): string
+    {
+        $relative = ltrim($path, '/');
+        if (str_starts_with($path, '//')
+            || !preg_match('~\A(vendor/laravel-admin/[^?#]+\.(?:css|js))(\?[^#]*)?(#.*)?\z~i', $relative, $parts)) {
+            return admin_asset($path);
+        }
+
+        $file = $parts[1];
+        $query = $parts[2] ?? '';
+        $fragment = $parts[3] ?? '';
+        $url = $sameOrigin ? url('/'.$file, [], config('admin.https') ? true : null) : admin_asset($file);
+
+        // Keep explicit versions from host extensions and the minification manifest.
+        if (!preg_match('/[?&](?:v|id)=/', $query)) {
+            $published = public_path($file);
+            $version = is_file($published) ? filemtime($published) : false;
+            $query = rtrim($query, '?&');
+            $query .= ($query === '' ? '?' : '&').'v='.($version ?: '1');
+        }
+
+        return $url.$query.$fragment;
+    }
+}
+
 if (!function_exists('admin_trans')) {
 
     /**

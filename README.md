@@ -516,6 +516,8 @@ php artisan optimize:clear
 
 发布会覆盖同路径文件，请先保留宿主自身定制。配置、语言和迁移使用各自发布标签；`happy-admin-assets` 是同一资源树的附加标签。
 
+框架 JS 和 CSS 统一从已发布的 `public/vendor/laravel-admin` 加载，默认按文件修改时间生成缓存版本。扩展可继续用 `Admin::css()`、`Admin::js()` 注册路径，Blade 直接引用时使用 `admin_static_asset()`。普通资源遵循 `ASSET_URL`，全局导航和 Grid 操作面板由当前后台站点提供。若启用了 `admin:minify`，重新发布后也要重新生成合并文件和清单。
+
 升级后重新打开已有 Action 页面和分步表单。此前按属性声明默认值生成的自动 Action 快照需刷新来源页面，旧的显式属性凭据仍兼容。收紧按钮权限配置时，同时更新 `actions.authorization_version`。
 
 内置行删除已切换到资源 DELETE 路由，须重新发布前端资源并刷新列表页。旧页面的通用 Action 删除请求会被拒绝。此前依赖“再次删除即永久删除”的代码应改为独立调用 `forceDestroy()`，并配置 `forceDelete` Policy。检查账号权限中是否已授予目标资源的 DELETE / PUT 权限。没有对应资源路由的网格（关联网格、仪表盘、Widget）继续使用通用 Action 端点，无需调整。

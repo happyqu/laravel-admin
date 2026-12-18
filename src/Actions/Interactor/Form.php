@@ -449,7 +449,7 @@ class Form extends Interactor
                 }
             }
             foreach (['css', 'js'] as $kind) {
-                $assets[$kind] = array_values(array_unique(array_map('admin_asset', array_merge(
+                $assets[$kind] = array_values(array_unique(array_map('admin_static_asset', array_merge(
                     $assets[$kind], array_values(array_diff(Admin::${$kind}, $saved[$kind]))
                 ))));
             }

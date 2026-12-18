@@ -82,7 +82,7 @@ class DependentOptions
 
     public function render($parentValue, $selected, Closure $parentOptions): array
     {
-        Admin::js('/vendor/laravel-admin/laravel-admin/dependent-select.js?v=4', false);
+        Admin::js('/vendor/laravel-admin/laravel-admin/dependent-select.js', false);
         Admin::script('$.admin.initDependentSelects();');
 
         $initialParent = is_string($parentValue) || is_int($parentValue) ? (string) $parentValue : '';

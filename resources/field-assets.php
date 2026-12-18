@@ -46,11 +46,11 @@ return array (
   array (
     'css' => 
     array (
-      0 => '/vendor/laravel-admin/laravel-admin/cascader.css?v=5',
+      0 => '/vendor/laravel-admin/laravel-admin/cascader.css',
     ),
     'js' => 
     array (
-      0 => '/vendor/laravel-admin/laravel-admin/cascader.js?v=4',
+      0 => '/vendor/laravel-admin/laravel-admin/cascader.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\Checkbox' => 
@@ -112,13 +112,13 @@ return array (
     'css' => 
     array (
       0 => '/vendor/laravel-admin/flatpickr/dist/flatpickr.min.css',
-      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css?v=4',
+      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css',
     ),
     'js' => 
     array (
-      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js?v=1',
+      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js',
       1 => '/vendor/laravel-admin/laravel-admin/flatpickr-locales.js',
-      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js?v=15',
+      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\DateMultiple' => 
@@ -126,13 +126,13 @@ return array (
     'css' => 
     array (
       0 => '/vendor/laravel-admin/flatpickr/dist/flatpickr.min.css',
-      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css?v=4',
+      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css',
     ),
     'js' => 
     array (
-      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js?v=1',
+      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js',
       1 => '/vendor/laravel-admin/laravel-admin/flatpickr-locales.js',
-      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js?v=15',
+      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\DateRange' => 
@@ -140,13 +140,13 @@ return array (
     'css' => 
     array (
       0 => '/vendor/laravel-admin/flatpickr/dist/flatpickr.min.css',
-      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css?v=4',
+      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css',
     ),
     'js' => 
     array (
-      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js?v=1',
+      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js',
       1 => '/vendor/laravel-admin/laravel-admin/flatpickr-locales.js',
-      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js?v=15',
+      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\Datetime' => 
@@ -154,13 +154,13 @@ return array (
     'css' => 
     array (
       0 => '/vendor/laravel-admin/flatpickr/dist/flatpickr.min.css',
-      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css?v=4',
+      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css',
     ),
     'js' => 
     array (
-      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js?v=1',
+      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js',
       1 => '/vendor/laravel-admin/laravel-admin/flatpickr-locales.js',
-      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js?v=15',
+      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\DatetimeRange' => 
@@ -168,13 +168,13 @@ return array (
     'css' => 
     array (
       0 => '/vendor/laravel-admin/flatpickr/dist/flatpickr.min.css',
-      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css?v=4',
+      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css',
     ),
     'js' => 
     array (
-      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js?v=1',
+      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js',
       1 => '/vendor/laravel-admin/laravel-admin/flatpickr-locales.js',
-      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js?v=15',
+      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\Decimal' => 
@@ -227,12 +227,12 @@ return array (
   array (
     'css' => 
     array (
-      0 => '/vendor/laravel-admin/bootstrap-fileinput/css/fileinput.min.css?v=4.5.2',
+      0 => '/vendor/laravel-admin/bootstrap-fileinput/css/fileinput.min.css',
     ),
     'js' => 
     array (
       0 => '/vendor/laravel-admin/bootstrap-fileinput/js/plugins/canvas-to-blob.min.js',
-      1 => '/vendor/laravel-admin/bootstrap-fileinput/js/fileinput.min.js?v=4.5.2',
+      1 => '/vendor/laravel-admin/bootstrap-fileinput/js/fileinput.min.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\HasMany' => 
@@ -286,15 +286,15 @@ return array (
   array (
     'css' => 
     array (
-      0 => '/vendor/laravel-admin/bootstrap-fileinput/css/fileinput.min.css?v=4.5.2',
-      1 => '/vendor/laravel-admin/laravel-admin/image-editor.css?v=3',
+      0 => '/vendor/laravel-admin/bootstrap-fileinput/css/fileinput.min.css',
+      1 => '/vendor/laravel-admin/laravel-admin/image-editor.css',
     ),
     'js' => 
     array (
       0 => '/vendor/laravel-admin/bootstrap-fileinput/js/plugins/canvas-to-blob.min.js',
-      1 => '/vendor/laravel-admin/bootstrap-fileinput/js/fileinput.min.js?v=4.5.2',
-      2 => '/vendor/laravel-admin/cropperjs/cropper.min.js?v=2.3.1',
-      3 => '/vendor/laravel-admin/laravel-admin/image-editor.js?v=4',
+      1 => '/vendor/laravel-admin/bootstrap-fileinput/js/fileinput.min.js',
+      2 => '/vendor/laravel-admin/cropperjs/cropper.min.js',
+      3 => '/vendor/laravel-admin/laravel-admin/image-editor.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\Ip' => 
@@ -351,42 +351,42 @@ return array (
     'css' => 
     array (
       0 => '/vendor/laravel-admin/flatpickr/dist/flatpickr.min.css',
-      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css?v=4',
+      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css',
     ),
     'js' => 
     array (
-      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js?v=1',
+      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js',
       1 => '/vendor/laravel-admin/laravel-admin/flatpickr-locales.js',
-      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js?v=15',
+      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\MultipleFile' => 
   array (
     'css' => 
     array (
-      0 => '/vendor/laravel-admin/bootstrap-fileinput/css/fileinput.min.css?v=4.5.2',
+      0 => '/vendor/laravel-admin/bootstrap-fileinput/css/fileinput.min.css',
     ),
     'js' => 
     array (
       0 => '/vendor/laravel-admin/bootstrap-fileinput/js/plugins/canvas-to-blob.min.js',
-      1 => '/vendor/laravel-admin/bootstrap-fileinput/js/fileinput.min.js?v=4.5.2',
-      2 => '/vendor/laravel-admin/bootstrap-fileinput/js/plugins/sortable.min.js?v=4.5.2',
+      1 => '/vendor/laravel-admin/bootstrap-fileinput/js/fileinput.min.js',
+      2 => '/vendor/laravel-admin/bootstrap-fileinput/js/plugins/sortable.min.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\MultipleImage' => 
   array (
     'css' => 
     array (
-      0 => '/vendor/laravel-admin/bootstrap-fileinput/css/fileinput.min.css?v=4.5.2',
-      1 => '/vendor/laravel-admin/laravel-admin/image-editor.css?v=3',
+      0 => '/vendor/laravel-admin/bootstrap-fileinput/css/fileinput.min.css',
+      1 => '/vendor/laravel-admin/laravel-admin/image-editor.css',
     ),
     'js' => 
     array (
       0 => '/vendor/laravel-admin/bootstrap-fileinput/js/plugins/canvas-to-blob.min.js',
-      1 => '/vendor/laravel-admin/bootstrap-fileinput/js/fileinput.min.js?v=4.5.2',
-      2 => '/vendor/laravel-admin/bootstrap-fileinput/js/plugins/sortable.min.js?v=4.5.2',
-      3 => '/vendor/laravel-admin/cropperjs/cropper.min.js?v=2.3.1',
-      4 => '/vendor/laravel-admin/laravel-admin/image-editor.js?v=4',
+      1 => '/vendor/laravel-admin/bootstrap-fileinput/js/fileinput.min.js',
+      2 => '/vendor/laravel-admin/bootstrap-fileinput/js/plugins/sortable.min.js',
+      3 => '/vendor/laravel-admin/cropperjs/cropper.min.js',
+      4 => '/vendor/laravel-admin/laravel-admin/image-editor.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\MultipleSelect' => 
@@ -538,13 +538,13 @@ return array (
     'css' => 
     array (
       0 => '/vendor/laravel-admin/flatpickr/dist/flatpickr.min.css',
-      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css?v=4',
+      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css',
     ),
     'js' => 
     array (
-      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js?v=1',
+      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js',
       1 => '/vendor/laravel-admin/laravel-admin/flatpickr-locales.js',
-      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js?v=15',
+      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\TimeRange' => 
@@ -552,13 +552,13 @@ return array (
     'css' => 
     array (
       0 => '/vendor/laravel-admin/flatpickr/dist/flatpickr.min.css',
-      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css?v=4',
+      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css',
     ),
     'js' => 
     array (
-      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js?v=1',
+      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js',
       1 => '/vendor/laravel-admin/laravel-admin/flatpickr-locales.js',
-      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js?v=15',
+      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js',
     ),
   ),
   'Encore\\Admin\\Form\\Field\\Timezone' => 
@@ -586,13 +586,13 @@ return array (
     'css' => 
     array (
       0 => '/vendor/laravel-admin/flatpickr/dist/flatpickr.min.css',
-      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css?v=4',
+      1 => '/vendor/laravel-admin/laravel-admin/datepicker.css',
     ),
     'js' => 
     array (
-      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js?v=1',
+      0 => '/vendor/laravel-admin/laravel-admin/flatpickr-local.js',
       1 => '/vendor/laravel-admin/laravel-admin/flatpickr-locales.js',
-      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js?v=15',
+      2 => '/vendor/laravel-admin/laravel-admin/datepicker.js',
     ),
   ),
 );

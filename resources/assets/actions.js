@@ -61,6 +61,9 @@
     }
     var resources = new Resources(function (kind, url) {
         var absolute = new URL(url, root.document.baseURI).href;
+        if (kind === 'js' && $.admin && $.admin.loadPageScript) {
+            return $.admin.loadPageScript(absolute);
+        }
         var selector = kind === 'js' ? 'script[src]' : 'link[rel="stylesheet"]';
         var found = Array.from(root.document.querySelectorAll(selector)).some(function (node) {
             return (kind === 'js' ? node.src : node.href) === absolute;

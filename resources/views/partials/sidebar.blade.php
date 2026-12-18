@@ -1,10 +1,6 @@
 @if(config('admin.navigation.enabled'))
     @php
         $navigation = (new \Encore\Admin\Navigation\AdminMenuPresenter())->present(Admin::menu(), Admin::user());
-        $cssPath = 'vendor/laravel-admin/global-navigation.css';
-        $jsPath = 'vendor/laravel-admin/global-navigation.js';
-        $cssVersion = is_file(public_path($cssPath)) ? filemtime(public_path($cssPath)) : '1';
-        $jsVersion = is_file(public_path($jsPath)) ? filemtime(public_path($jsPath)) : '1';
     @endphp
 
     <script>
@@ -20,7 +16,7 @@
     </script>
 
     {{-- Navigation assets are served by this host, independently of ASSET_URL. --}}
-    <link rel="stylesheet" href="{{ url('/'.$cssPath) }}?v={{ $cssVersion }}">
+    <link rel="stylesheet" href="{{ admin_static_asset('vendor/laravel-admin/global-navigation.css', true) }}">
 
     @include('admin::navigation.classic-sidebar', ['navigationClass' => 'dc-admin-nav-classic-sidebar'])
 
@@ -36,7 +32,7 @@
             ],
         ]),
     ])
-    <script src="{{ url('/'.$jsPath) }}?v={{ $jsVersion }}"></script>
+    <script src="{{ admin_static_asset('vendor/laravel-admin/global-navigation.js', true) }}"></script>
 @else
     @include('admin::navigation.classic-sidebar')
 @endif

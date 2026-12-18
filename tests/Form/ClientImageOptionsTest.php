@@ -51,7 +51,7 @@ class ClientImageOptionsTest extends TestCase
             $this->assertStringContainsString('LAImageEditor.bind', $script);
             $this->assertStringContainsString('"quality":0.75,"maxWidth":1600,"maxHeight":1200', $script);
             $this->assertStringContainsString('"width":400,"height":300', $script);
-            $this->assertContains('/vendor/laravel-admin/cropperjs/cropper.min.js?v=2.3.1', $field::getAssets()['js']);
+            $this->assertContains('/vendor/laravel-admin/cropperjs/cropper.min.js', $field::getAssets()['js']);
         }
     }
 

@@ -2,6 +2,8 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {JSDOM} = require('jsdom');
 const source = require('node:fs').readFileSync(require.resolve('../../resources/assets/grid-action-panel.js'), 'utf8');
+const jquery = require('node:fs').readFileSync(require.resolve(
+    '../../resources/assets/AdminLTE/plugins/jQuery/jQuery-2.1.4.min.js'), 'utf8');
 
 function setup(count, configured = false) {
     const dom = new JSDOM('<div><span data-grid-panel></span><div class="btn-group"><button class="btn">Filter</button></div></div>',
@@ -25,8 +27,11 @@ function setup(count, configured = false) {
         }
         bar.append(node);
     }
+    const markup = bar.outerHTML;
+    window.eval(jquery);
     window.eval(source);
-    return {window, bar, find: selector => bar.querySelector(selector)};
+    document.dispatchEvent(new window.Event('DOMContentLoaded'));
+    return {window, bar, markup, find: selector => bar.querySelector(selector)};
 }
 
 test('short bars stay inline, long bars preserve groups and existing button nodes', () => {
@@ -82,4 +87,13 @@ test('group search, pinning and confirmation preserve original handlers', () => 
     assert.equal(find('dialog').open, false);
     assert.equal(find('.gap-shortcuts .btn-danger'), button);
     assert.equal(button.className, 'btn btn-danger');
+});
+
+test('the shared asset initializes grids after AJAX navigation', () => {
+    const {window, bar, markup} = setup(10);
+    bar.outerHTML = markup;
+    assert.equal(window.document.querySelector('dialog'), null);
+    window.jQuery(window.document).trigger('admin:navigated');
+    window.jQuery(window.document).trigger('admin:navigated');
+    assert.equal(window.document.querySelectorAll('dialog').length, 1);
 });

@@ -1,6 +1,6 @@
 (function () {
     'use strict';
-    document.querySelectorAll('[data-grid-panel]').forEach(function (marker) {
+    function initPanel(marker) {
         const bar = marker.parentElement;
         const options = JSON.parse(marker.dataset.gridPanel);
         marker.remove();
@@ -150,5 +150,19 @@
                 event.clientY < rect.top || event.clientY > rect.bottom) panel.close();
         };
         refresh();
-    });
+    }
+
+    function initPanels() {
+        document.querySelectorAll('[data-grid-panel]').forEach(initPanel);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initPanels, {once: true});
+    } else {
+        initPanels();
+    }
+    if (window.jQuery) {
+        window.jQuery(document).off('admin:navigated.gridActionPanel')
+            .on('admin:navigated.gridActionPanel', initPanels);
+    }
 })();

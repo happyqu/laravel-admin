@@ -35,9 +35,9 @@ trait ImageField
     public static function getAssets()
     {
         $assets = parent::getAssets();
-        $assets['css'][] = '/vendor/laravel-admin/laravel-admin/image-editor.css?v=3';
-        $assets['js'][] = '/vendor/laravel-admin/cropperjs/cropper.min.js?v=2.3.1';
-        $assets['js'][] = '/vendor/laravel-admin/laravel-admin/image-editor.js?v=4';
+        $assets['css'][] = '/vendor/laravel-admin/laravel-admin/image-editor.css';
+        $assets['js'][] = '/vendor/laravel-admin/cropperjs/cropper.min.js';
+        $assets['js'][] = '/vendor/laravel-admin/laravel-admin/image-editor.js';
 
         return $assets;
     }

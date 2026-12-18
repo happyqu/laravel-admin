@@ -3,7 +3,6 @@
 namespace Encore\Admin\Grid;
 
 use Encore\Admin\Actions\GridAction;
-use Encore\Admin\Admin;
 use Encore\Admin\Grid;
 use Encore\Admin\Grid\Tools\AbstractTool;
 use Encore\Admin\Grid\Tools\BatchActions;
@@ -223,10 +222,6 @@ class Tools implements Renderable
         $user = app()->bound('auth') ? \Encore\Admin\Facades\Admin::user() : null;
         $options['user'] = $user ? $user->getAuthIdentifier() : null;
         $options['locale'] = app()->getLocale();
-        $assets = __DIR__.'/../../resources/assets/grid-action-panel';
-        Admin::style(file_get_contents($assets.'.css'));
-        Admin::script(file_get_contents($assets.'.js'), true);
-
         return '<span hidden data-grid-panel="'.e(json_encode($options)).'"></span>'.$html;
     }
 }

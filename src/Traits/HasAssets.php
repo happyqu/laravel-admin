@@ -344,7 +344,7 @@ trait HasAssets
      */
     public function jQuery()
     {
-        return admin_asset(static::$jQuery);
+        return admin_static_asset(static::$jQuery);
     }
 
     /**

@@ -34,7 +34,7 @@ class ActionPanelTest extends TestCase
             self::assertStringContainsString('"group":"A & B"', $html);
             self::assertStringNotContainsString('restricted', $html);
             self::assertLessThan(strpos($html, 'Save'), strpos($html, 'First'));
-            self::assertCount(count($assets[1]) + 1, Admin::$deferredScript);
+            self::assertSame($assets, [Admin::$style, Admin::$deferredScript]);
         } finally {
             [Admin::$style, Admin::$deferredScript] = $assets;
             Container::setInstance($previous);
