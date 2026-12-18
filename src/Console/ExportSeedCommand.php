@@ -3,6 +3,7 @@
 namespace Encore\Admin\Console;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class ExportSeedCommand extends Command
 {
@@ -13,7 +14,7 @@ class ExportSeedCommand extends Command
      */
     protected $signature = 'admin:export-seed {classname=AdminTablesSeeder}
                                               {--users : add to seed users tables}
-                                              {--except-fields=id,created_at,updated_at : except fields}';
+                                              {--except-fields=created_at,updated_at : except fields; relational IDs are always preserved}';
 
     /**
      * The console command description.
@@ -30,70 +31,43 @@ class ExportSeedCommand extends Command
     public function handle()
     {
         $name = $this->argument('classname');
-        $exceptFields = explode(',', $this->option('except-fields'));
-        $exportUsers = $this->option('users');
+        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $name)) {
+            $this->error('Please provide a valid seeder class name.');
 
-        $seedFile = $this->laravel->databasePath().'/seeders/'.$name.'.php';
-        $contents = $this->getStub('AdminTablesSeeder');
+            return self::FAILURE;
+        }
+        $exceptFields = array_map('trim', explode(',', $this->option('except-fields')));
+        // Parent and pivot references depend on the exact keys, not fresh sequences.
+        $exceptFields = array_filter($exceptFields, static fn ($field) => $field !== 'id' && !str_ends_with($field, '_id'));
+        $connection = DB::connection(config('admin.database.connection') ?: config('database.default'));
 
-        $replaces = [
-            'DummyClass' => $name,
-
-            'ClassMenu'       => config('admin.database.menu_model'),
-            'ClassPermission' => config('admin.database.permissions_model'),
-            'ClassRole'       => config('admin.database.roles_model'),
-
-            'TableRoleMenu'        => config('admin.database.role_menu_table'),
-            'TableRolePermissions' => config('admin.database.role_permissions_table'),
-
-            'ArrayMenu'       => $this->getTableDataArrayAsString(config('admin.database.menu_table'), $exceptFields),
-            'ArrayPermission' => $this->getTableDataArrayAsString(config('admin.database.permissions_table'), $exceptFields),
-            'ArrayRole'       => $this->getTableDataArrayAsString(config('admin.database.roles_table'), $exceptFields),
-
-            'ArrayPivotRoleMenu'        => $this->getTableDataArrayAsString(config('admin.database.role_menu_table'), $exceptFields),
-            'ArrayPivotRolePermissions' => $this->getTableDataArrayAsString(config('admin.database.role_permissions_table'), $exceptFields),
-        ];
-
-        if ($exportUsers) {
-            $replaces = array_merge($replaces, [
-                'ClassUsers'            => config('admin.database.users_model'),
-                'TableRoleUsers'        => config('admin.database.role_users_table'),
-                'TablePermissionsUsers' => config('admin.database.user_permissions_table'),
-
-                'ArrayUsers'                 => $this->getTableDataArrayAsString(config('admin.database.users_table'), $exceptFields),
-                'ArrayPivotRoleUsers'        => $this->getTableDataArrayAsString(config('admin.database.role_users_table'), $exceptFields),
-                'ArrayPivotPermissionsUsers' => $this->getTableDataArrayAsString(config('admin.database.user_permissions_table'), $exceptFields),
-            ]);
-        } else {
-            $contents = preg_replace('/\/\/ users tables[\s\S]*?(?=\/\/ finish)/mu', '', $contents);
+        $keys = ['menu_table', 'permissions_table', 'roles_table', 'role_menu_table', 'role_permissions_table'];
+        if ($this->option('users')) {
+            $keys = array_merge($keys, ['users_table', 'role_users_table', 'user_permissions_table']);
         }
 
-        $contents = str_replace(array_keys($replaces), array_values($replaces), $contents);
+        $tables = $connection->transaction(function () use ($keys, $connection, $exceptFields) {
+            $result = [];
+            foreach ($keys as $key) {
+                $table = config('admin.database.'.$key);
+                $fields = array_values(array_diff($connection->getSchemaBuilder()->getColumnListing($table), $exceptFields));
+                $result[$key] = $connection->table($table)->get($fields)->map(static fn ($row) => (array) $row)->all();
+            }
+
+            return $result;
+        });
+        $seedFile = $this->laravel->databasePath().'/seeders/'.$name.'.php';
+        $contents = strtr($this->getStub('AdminTablesSeeder'), [
+            'DummyClass' => $name,
+            'DummyTables' => $this->varExport($tables, str_repeat(' ', 8)),
+        ]);
 
         $this->laravel['files']->put($seedFile, $contents);
 
         $this->line('<info>Admin tables seed file was created:</info> '.str_replace(base_path(), '', $seedFile));
-        $this->line("Use: <info>php artisan db:seed --class={$name}</info>");
-    }
+        $this->line("Use on an empty admin database: <info>php artisan db:seed --class={$name}</info>");
 
-    /**
-     * Get data array from table as string result var_export.
-     *
-     * @param string $table
-     * @param array  $exceptFields
-     *
-     * @return string
-     */
-    protected function getTableDataArrayAsString($table, $exceptFields = [])
-    {
-        $fields = \DB::getSchemaBuilder()->getColumnListing($table);
-        $fields = array_diff($fields, $exceptFields);
-
-        $array = \DB::table($table)->get($fields)->map(function ($item) {
-            return (array) $item;
-        })->all();
-
-        return $this->varExport($array, str_repeat(' ', 12));
+        return self::SUCCESS;
     }
 
     /**

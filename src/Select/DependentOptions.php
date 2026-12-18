@@ -82,7 +82,7 @@ class DependentOptions
 
     public function render($parentValue, $selected, Closure $parentOptions): array
     {
-        Admin::js('/vendor/laravel-admin/laravel-admin/dependent-select.js?v=3', false);
+        Admin::js('/vendor/laravel-admin/laravel-admin/dependent-select.js?v=4', false);
         Admin::script('$.admin.initDependentSelects();');
 
         $initialParent = is_string($parentValue) || is_int($parentValue) ? (string) $parentValue : '';
@@ -113,7 +113,11 @@ class DependentOptions
             $config = ['groups' => (object) $this->groups, 'selected' => $selected];
         }
 
-        $config += ['parent' => $this->parent, 'initialParent' => $initialParent];
+        $config += [
+            'parent' => $this->parent,
+            'initialParent' => $initialParent,
+            'unavailable' => trans('admin.select_parent_unavailable'),
+        ];
 
         return [json_encode($config, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE), $options];
     }

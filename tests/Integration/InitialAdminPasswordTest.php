@@ -8,6 +8,9 @@ use Encore\Admin\Auth\Database\Menu;
 use Encore\Admin\Auth\Database\OperationLog;
 use Encore\Admin\Auth\Database\Permission;
 use Encore\Admin\Auth\Database\Role;
+use Encore\Admin\Console\CreateUserCommand;
+use Encore\Admin\Console\ExportSeedCommand;
+use Encore\Admin\Console\InstallCommand;
 use Encore\Admin\Facades\Admin;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
@@ -96,6 +99,138 @@ class InitialAdminPasswordTest extends TestCase
         $this->assertTrue(Role::where('slug', 'preserve')->exists());
         $this->assertTrue(Permission::where('slug', 'preserve')->exists());
         $this->assertTrue(Menu::where('title', 'Preserved menu')->exists());
+    }
+
+    public function test_failed_seeding_rolls_back_and_retry_uses_actual_menu_ids(): void
+    {
+        Menu::create(['title' => 'Previous menu', 'icon' => 'fa-list'])->delete();
+        $connection = (new Administrator())->getConnection();
+        $connection->unprepared("CREATE TRIGGER prevent_menu_seed BEFORE INSERT ON admin_menu BEGIN SELECT RAISE(ABORT, 'fixture failure'); END");
+        $seeder = new AdminTablesSeeder();
+
+        try {
+            $seeder->run('InitialStrong123!');
+            $this->fail('The fixture must stop menu creation.');
+        } catch (\Illuminate\Database\QueryException $e) {
+            $this->assertStringContainsString('fixture failure', $e->getMessage());
+        }
+        foreach ([Administrator::class, Role::class, Permission::class, Menu::class] as $model) {
+            $this->assertSame(0, $model::count());
+        }
+        foreach (['admin_role_users', 'admin_role_permissions', 'admin_role_menu'] as $table) {
+            $this->assertSame(0, $connection->table($table)->count());
+        }
+
+        $connection->unprepared('DROP TRIGGER prevent_menu_seed');
+        $seeder->run('InitialStrong123!');
+        $parent = Menu::where('title', 'Admin')->firstOrFail();
+        $this->assertGreaterThan(2, $parent->getKey());
+        $this->assertSame($parent->getKey(), Menu::where('uri', 'auth/users')->firstOrFail()->parent_id);
+        $this->assertSame(['administrator'], $parent->roles()->pluck('slug')->all());
+    }
+
+    public function test_create_user_attaches_only_the_selected_role(): void
+    {
+        Role::create(['name' => 'Administrator', 'slug' => 'administrator']);
+        Role::create(['name' => 'Operator', 'slug' => 'operator']);
+
+        $command = $this->getMockBuilder(CreateUserCommand::class)
+            ->onlyMethods(['ask', 'secret', 'choice', 'info'])
+            ->getMock();
+        $command->method('ask')->willReturnOnConsecutiveCalls('new-operator', 'New operator');
+        $command->method('secret')->willReturn('OperatorStrong123!');
+        $command->expects($this->once())->method('choice')
+            ->with($this->anything(), $this->equalToCanonicalizing(['Administrator', 'Operator']), null, null, true)
+            ->willReturn(['Operator']);
+
+        $this->assertSame(0, $command->handle());
+        $user = Administrator::where('username', 'new-operator')->firstOrFail();
+        $this->assertSame(['operator'], $user->roles()->pluck('slug')->all());
+        $this->assertTrue(Hash::check('OperatorStrong123!', $user->password));
+    }
+
+    public function test_exported_seed_preserves_ids_and_uses_the_admin_connection(): void
+    {
+        foreach (['export', 'restore'] as $name) {
+            config(['database.connections.'.$name => config('database.connections.sqlite')]);
+            $this->app['db']->setDefaultConnection($name);
+            Facade::clearResolvedInstance('db.schema');
+            (new \CreateAdminTables())->up();
+        }
+        $this->app['db']->setDefaultConnection('sqlite');
+        Facade::clearResolvedInstance('db.schema');
+        config(['admin.database.connection' => 'export']);
+        $source = $this->app['db']->connection('export');
+        $source->table('admin_roles')->insert(['id' => 23, 'name' => 'Export role', 'slug' => 'export-role']);
+        $source->table('admin_menu')->insert([
+            ['id' => 41, 'parent_id' => 0, 'title' => 'Parent', 'icon' => 'fa-list'],
+            ['id' => 87, 'parent_id' => 41, 'title' => 'Child', 'icon' => 'fa-list'],
+        ]);
+        $source->table('admin_role_menu')->insert(['menu_id' => 87, 'role_id' => 23]);
+        $source->table('admin_users')->insert(['id' => 73, 'username' => 'not-exported', 'name' => 'Private', 'password' => 'fixture-user-hash']);
+        $this->app['db']->connection('sqlite')->table('admin_roles')->insert(['id' => 29, 'name' => 'Default marker', 'slug' => 'default-marker']);
+
+        $file = tempnam(sys_get_temp_dir(), 'admin-seed-test-');
+        $this->app->instance('files', new class($file) extends \Illuminate\Filesystem\Filesystem {
+            public function __construct(private string $file) {}
+            public function put($path, $contents, $lock = false)
+            {
+                return parent::put($this->file, $contents, $lock);
+            }
+        });
+        try {
+            $command = $this->getMockBuilder(ExportSeedCommand::class)
+                ->onlyMethods(['argument', 'option', 'line'])
+                ->getMock();
+            $command->setLaravel($this->app);
+            $command->method('argument')->with('classname')->willReturn('FixtureAdminSeed');
+            $command->method('option')->willReturnMap([
+                ['except-fields', 'id,parent_id,role_id,menu_id,created_at,updated_at'],
+                ['users', false],
+            ]);
+            $this->assertSame(0, $command->handle());
+            $contents = file_get_contents($file);
+            $this->assertStringNotContainsString('fixture-user-hash', $contents);
+            $this->assertStringNotContainsString('default-marker', $contents);
+            require $file;
+
+            config(['admin.database.connection' => 'restore']);
+            $restore = $this->app['db']->connection('restore');
+            $seeder = new \Database\Seeders\FixtureAdminSeed();
+            $seeder->run();
+            $this->assertEquals(41, $restore->table('admin_menu')->where('id', 87)->value('parent_id'));
+            $this->assertEquals(23, $restore->table('admin_role_menu')->where('menu_id', 87)->value('role_id'));
+            $this->assertEquals('export-role', $restore->table('admin_roles')->where('id', 23)->value('slug'));
+            $this->assertSame(0, $restore->table('admin_users')->count());
+
+            try {
+                $seeder->run();
+                $this->fail('Replaying a seed into initialized admin tables must fail.');
+            } catch (\RuntimeException $e) {
+                $this->assertStringContainsString('empty admin tables', $e->getMessage());
+            }
+            $this->assertSame(2, $restore->table('admin_menu')->count());
+            $this->assertSame(1, $restore->table('admin_role_menu')->count());
+            $this->assertSame('default-marker', $this->app['db']->connection('sqlite')->table('admin_roles')->value('slug'));
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function test_install_propagates_failed_seed_and_skips_scaffolding(): void
+    {
+        $command = $this->getMockBuilder(InstallCommand::class)
+            ->onlyMethods(['call', 'initAdminDirectory'])
+            ->getMock();
+        $command->expects($this->exactly(2))->method('call')->willReturnCallback(
+            static fn ($name) => match ($name) {
+                'migrate' => 0,
+                'db:seed' => 1,
+            }
+        );
+        $command->expects($this->never())->method('initAdminDirectory');
+
+        $this->assertSame(1, $command->handle());
     }
 
     public function test_management_permission_covers_resource_operations_without_matching_similar_paths(): void

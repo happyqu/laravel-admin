@@ -131,6 +131,8 @@ return [
     'action_context_invalid' => 'This action belongs to an older or invalid page. Reload the source page and reopen the action.',
     'action_context_expired' => 'This action has expired. Reload the source page and reopen the action. Your input has been kept.',
     'action_open_required'   => 'Open and confirm the action before submitting it.',
+    'action_row_stale'       => 'The row changed and this action did not run. Refresh the list and reopen the action.',
+    'select_parent_unavailable' => 'The saved parent option is unavailable. Choose a parent or reload the page before submitting.',
     'action_record_changed'  => 'The record changed. Check the latest record and reopen this action. Your input has been kept.',
     'authentication_expired' => 'Your session has expired, please sign in again.',
     'request_failed'         => 'Request failed, please try again.',

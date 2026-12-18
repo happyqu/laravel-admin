@@ -547,6 +547,7 @@ php artisan optimize:clear
 - `Display` 字段默认转义 HTML，需要富文本时显式调用 `unescape()`。
 - 菜单树排序通过向 `admin/auth/menu` POST `_order` JSON 完成。
 - `admin:make`、`admin:export-seed` 使用 Laravel 原生 Schema，无需 `doctrine/dbal`。
+- `admin:export-seed` 保留菜单、角色、权限的主键和关联，只能将生成的 seeder 导入已迁移且后台表为空的库，不会清空已有数据。默认不导出账号；显式加 `--users` 时导出文件含密码哈希，请勿提交或公开。
 - 从独立日志扩展迁移时，移除旧扩展、手工 Provider 及自动加载映射，避免覆盖包内实现。
 - 日志读取路由名保持兼容；`log-viewer-delete`、`log-viewer-deleteall` 使用 DELETE 请求，需携带 CSRF token 和方法字段。
 

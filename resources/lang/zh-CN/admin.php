@@ -131,6 +131,8 @@ return [
     'action_context_invalid' => '此操作来自旧页面或凭据无效，请刷新来源页面后重新打开操作。',
     'action_context_expired' => '此操作凭据已过期，请刷新来源页面后重新打开操作，已填写的内容会保留。',
     'action_open_required'   => '请先打开并确认操作，再提交。',
+    'action_row_stale'       => '这一行刚更新，操作未执行。请刷新列表后重试。',
+    'select_parent_unavailable' => '原父级选项不可用，请重新选择父级或刷新页面后再提交。',
     'action_record_changed'  => '记录已发生变化，请核对最新记录后重新打开操作，已填写的内容会保留。',
     'authentication_expired' => '登录已过期，请重新登录。',
     'request_failed'         => '请求失败，请重试。',

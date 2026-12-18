@@ -11,11 +11,11 @@ class CallbackBatchAction extends BatchAction
 
     /**
      * @param Collection $collection
-     * @param Request    $request
+     * @param Request|null $request
      *
      * @return Response
      */
-    public function handle(Collection $collection, Request $request = null)
+    public function handle(Collection $collection, ?Request $request = null)
     {
         // Fall back to the current request for hosts that call handle() directly.
         return $this->executeCallback($collection, $request ?? request());

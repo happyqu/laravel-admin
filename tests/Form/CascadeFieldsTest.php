@@ -120,6 +120,30 @@ class CascadeFieldsTest extends TestCase
         }
     }
 
+    public function test_action_validation_and_upload_sanitizing_share_the_condition_context(): void
+    {
+        config(['view.paths' => []]);
+        app()->register(\Illuminate\View\ViewServiceProvider::class);
+        $action = new class extends \Encore\Admin\Actions\Action {
+            public function form(): void
+            {
+                $kind = $this->select('kind');
+                $this->text('document')->rules('required')->addCascadeGroup(new Form\Field\CascadeGroup([
+                    'controller' => $kind, 'column' => 'kind', 'operator' => '=', 'value' => 1,
+                ]));
+            }
+        };
+        $upload = \Illuminate\Http\UploadedFile::fake()->create('document.txt', 1);
+        foreach ([1, 2] as $kind) {
+            $request = \Illuminate\Http\Request::create('/admin/action', 'POST', ['kind' => $kind], [], ['document' => $upload]);
+            app()->instance('request', $request);
+            Facade::clearResolvedInstance('request');
+            $action->validate($request);
+            $this->assertSame($kind, request()->input('kind'));
+            $this->assertSame($kind === 1, request()->hasFile('document'));
+        }
+    }
+
     public function test_partial_update_uses_the_saved_controller_when_it_is_omitted(): void
     {
         $form = $this->form();

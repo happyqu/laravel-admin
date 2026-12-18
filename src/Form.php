@@ -574,7 +574,8 @@ class Form implements Renderable
         foreach (array_intersect_key($inputs, $allowed) as $column => $value) {
             if ((method_exists($this->model, $column) ||
                 method_exists($this->model, $column = Str::camel($column))) &&
-                !method_exists(Model::class, $column)
+                !method_exists(Model::class, $column) &&
+                !$this->model->hasAttributeMutator($column)
             ) {
                 $relation = call_user_func([$this->model, $column]);
 
@@ -1432,13 +1433,15 @@ class Form implements Renderable
 
                 $checkedRelations[$relation] ??= method_exists($this->model, $relation) &&
                     !method_exists(Model::class, $relation) &&
+                    !$this->model->hasAttributeMutator($relation) &&
                     $this->model->$relation() instanceof Relations\Relation;
 
                 if ($checkedRelations[$relation]) {
                     $relations[] = $relation;
                 }
             } elseif (method_exists($this->model, $column) &&
-                !method_exists(Model::class, $column)
+                !method_exists(Model::class, $column) &&
+                !$this->model->hasAttributeMutator($column)
             ) {
                 $relations[] = $column;
             }

@@ -538,3 +538,51 @@ test('resource delete confirmation posts multipart data with the DELETE override
         dom.window.close();
     }
 });
+
+for (const command of ['open', 'download']) {
+    test(`a structured ${command} runs only on explicit acknowledgement`, async t => {
+        const {window, $, load} = actionPage(t, '<a data-admin-action="ticket" data-admin-mode="direct" data-admin-execute="/action">Run</a>');
+        const openings = [];
+        window.open = (...args) => openings.push(args);
+        load('sweetalert2/dist/sweetalert2.min.js');
+        window.scrollTo = () => {};
+        $.admin.swal = settings => window.swal({...settings, animation: false});
+        $.ajax = () => Promise.resolve({status: true, dialog: {title: 'Result'}, then: {action: command, value: '/result'}});
+        load('actions.js');
+        $('a').trigger('click');
+        await nextTurn();
+        const esc = new window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true});
+        $('.swal2-popup')[0].dispatchEvent(esc);
+        await nextTurn();
+        assert.equal($('.swal2-popup').length, 0);
+        assert.deepEqual(openings, []);
+
+        $('a').trigger('click');
+        await nextTurn();
+        window.swal.clickConfirm();
+        await nextTurn();
+        assert.deepEqual(openings, [['/result', '_blank', 'noopener']]);
+    });
+}
+
+test('an action form does not submit when a field guard prevents submission', async t => {
+    const {window, $, load} = actionPage(t, '<a data-admin-action="ticket" data-admin-mode="form" data-admin-load="/load" data-admin-execute="/execute">Run</a>');
+    let writes = 0;
+    $.fn.modal = function () { return this; };
+    $.fn.button = function () { return this; };
+    $.ajax = options => {
+        if (options.url === '/load') return Promise.resolve({
+            mode: 'form', ticket: 'execution', assets: {},
+            html: '<div class="modal" id="tool-form"><div class="modal-dialog"><form><input name="title"></form></div></div>',
+        });
+        writes++;
+        return Promise.resolve({status: true});
+    };
+    load('actions.js');
+    $('a').trigger('click');
+    await nextTurn();
+    window.document.addEventListener('submit', event => event.preventDefault(), {capture: true, once: true});
+    $('#tool-form form')[0].dispatchEvent(new window.Event('submit', {bubbles: true, cancelable: true}));
+    await nextTurn();
+    assert.equal(writes, 0);
+});

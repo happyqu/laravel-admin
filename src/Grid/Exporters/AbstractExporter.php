@@ -101,7 +101,7 @@ abstract class AbstractExporter implements ExporterInterface
         // Export data of giving page number.
         if ($this->page) {
             $keyName = $this->grid->getKeyName();
-            $perPage = request($model->getPerPageName(), $model->getPerPage());
+            $perPage = $model->getResolvedPerPage();
 
             $scope = (clone $queryBuilder)
                 ->select([$keyName])
@@ -132,9 +132,13 @@ abstract class AbstractExporter implements ExporterInterface
         abort_unless(in_array($scope, [Grid\Exporter::SCOPE_CURRENT_PAGE, Grid\Exporter::SCOPE_SELECTED_ROWS], true), 400, 'Invalid export scope.');
 
         if ($scope == Grid\Exporter::SCOPE_CURRENT_PAGE) {
-            $this->grid->model()->usePaginate(true);
             abort_unless(filter_var($args, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false, 400, 'Invalid export page.');
             $this->page = (int) $args;
+            $model = $this->grid->model();
+            $perPage = max(1, $model->getResolvedPerPage());
+            abort_unless($this->page <= intdiv(PHP_INT_MAX, $perPage), 400, 'Invalid export page.');
+            $model->usePaginate(true);
+            $model->setPaginationPage($this->page);
         }
 
         if ($scope == Grid\Exporter::SCOPE_SELECTED_ROWS) {

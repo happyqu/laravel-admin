@@ -30,28 +30,36 @@ class InstallCommand extends Command
     /**
      * Execute the console command.
      *
-     * @return void
+     * @return int
      */
     public function handle()
     {
-        $this->initDatabase();
+        if ($status = $this->initDatabase()) {
+            return $status;
+        }
 
         $this->initAdminDirectory();
+
+        return self::SUCCESS;
     }
 
     /**
      * Create tables and seed it.
      *
-     * @return void
+     * @return int
      */
     public function initDatabase()
     {
-        $this->call('migrate');
+        if ($status = $this->call('migrate')) {
+            return $status;
+        }
 
         $userModel = config('admin.database.users_model');
 
-        if ($userModel::count() == 0) {
-            $this->call('db:seed', ['--class' => \Encore\Admin\Auth\Database\AdminTablesSeeder::class]);
+        if (!$userModel::query()->exists()) {
+            if ($status = $this->call('db:seed', ['--class' => \Encore\Admin\Auth\Database\AdminTablesSeeder::class])) {
+                return $status;
+            }
             if (\Encore\Admin\IframeTabs\IframeTabs::boot()) {
                 \Encore\Admin\IframeTabs\IframeTabs::initialize();
             }
@@ -59,6 +67,8 @@ class InstallCommand extends Command
                 \Encore\Admin\LogViewer\LogViewer::import();
             }
         }
+
+        return self::SUCCESS;
     }
 
     /**

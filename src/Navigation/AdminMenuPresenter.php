@@ -19,8 +19,8 @@ class AdminMenuPresenter
     public function present(
         array $menu,
         $user = null,
-        callable $urlGenerator = null,
-        callable $titleTranslator = null
+        ?callable $urlGenerator = null,
+        ?callable $titleTranslator = null
     ): array {
         $user = $user ?: Admin::user();
         $urlGenerator = $urlGenerator ?: function (string $uri): string {

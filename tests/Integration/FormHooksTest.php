@@ -157,6 +157,24 @@ class FormHooksTest extends TestCase
         $this->assertSame([2], FormHookArticle::findOrFail(2)->labels->modelKeys());
     }
 
+    public function test_eloquent_attribute_mutators_are_not_loaded_or_saved_as_relations(): void
+    {
+        foreach (['PUT' => 1, 'POST' => 2] as $method => $id) {
+            $this->requestFor($method, ['title' => ' Trim me ']);
+            $form = $this->form(new class extends FormHookArticle {
+                protected function title(): \Illuminate\Database\Eloquent\Casts\Attribute
+                {
+                    return \Illuminate\Database\Eloquent\Casts\Attribute::make(set: static fn ($title) => trim($title));
+                }
+            });
+            $this->assertSame(['labels', 'notes'], $form->getRelations());
+
+            $response = $method === 'POST' ? $form->store() : $form->update($id);
+            $this->assertTrue($response->getData(true)['status']);
+            $this->assertSame('Trim me', FormHookArticle::findOrFail($id)->title);
+        }
+    }
+
     public function test_field_validation_failure_skips_all_hooks(): void
     {
         $this->requestFor('POST', []);
