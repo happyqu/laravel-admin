@@ -81,7 +81,7 @@ class MenuSearchPermissionTest extends TestCase
         $this->assertStringContainsString('src="https://assets.example.com/prefix/vendor/laravel-admin/classic-menu-search.js?v=', $html);
     }
 
-    public function test_static_assets_share_versioning_and_preserve_their_host_policy(): void
+    public function test_static_assets_share_versioning_and_use_the_configured_asset_url(): void
     {
         config(['app.asset_url' => 'https://assets.example.com/prefix']);
         $public = sys_get_temp_dir().'/admin-assets-'.bin2hex(random_bytes(8));
@@ -95,12 +95,15 @@ class MenuSearchPermissionTest extends TestCase
             $path = 'vendor/laravel-admin/grid-action-panel.js';
 
             $this->assertSame('https://assets.example.com/prefix/'.$path.'?v=1700000000', admin_static_asset('/'.$path));
-            $this->assertSame('http://localhost/'.$path.'?lang=en&v=1700000000#start',
-                admin_static_asset($path.'?lang=en#start', true));
+            $this->assertSame('https://assets.example.com/prefix/'.$path.'?lang=en&v=1700000000#start',
+                admin_static_asset($path.'?lang=en#start'));
             $this->assertSame('https://assets.example.com/prefix/'.$path.'?id=manifest', admin_static_asset($path.'?id=manifest'));
             $this->assertSame('https://example.com/map.js?v=3', admin_static_asset('https://example.com/map.js?v=3'));
-            $this->assertStringContainsString('src="http://localhost/'.$path.'?v=1700000000"',
+            $this->assertStringContainsString('src="https://assets.example.com/prefix/'.$path.'?v=1700000000"',
                 view('admin::partials.grid-action-panel-assets')->render());
+            config(['admin.navigation.enabled' => true]);
+            $this->assertStringContainsString('src="https://assets.example.com/prefix/vendor/laravel-admin/global-navigation.js?v=',
+                $this->renderSidebar([], 'administrator'));
         } finally {
             unlink($file);
             rmdir($package);

@@ -196,7 +196,7 @@ if (!function_exists('admin_static_asset')) {
     /**
      * Build a URL for a script or stylesheet, versioning published package files.
      */
-    function admin_static_asset(string $path, bool $sameOrigin = false): string
+    function admin_static_asset(string $path): string
     {
         $relative = ltrim($path, '/');
         if (str_starts_with($path, '//')
@@ -207,7 +207,7 @@ if (!function_exists('admin_static_asset')) {
         $file = $parts[1];
         $query = $parts[2] ?? '';
         $fragment = $parts[3] ?? '';
-        $url = $sameOrigin ? url('/'.$file, [], config('admin.https') ? true : null) : admin_asset($file);
+        $url = admin_asset($file);
 
         // Keep explicit versions from host extensions and the minification manifest.
         if (!preg_match('/[?&](?:v|id)=/', $query)) {

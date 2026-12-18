@@ -15,8 +15,7 @@
         })(window, document, @json($navigation['userId'] ?? 'guest'));
     </script>
 
-    {{-- Navigation assets are served by this host, independently of ASSET_URL. --}}
-    <link rel="stylesheet" href="{{ admin_static_asset('vendor/laravel-admin/global-navigation.css', true) }}">
+    <link rel="stylesheet" href="{{ admin_static_asset('vendor/laravel-admin/global-navigation.css') }}">
 
     @include('admin::navigation.classic-sidebar', ['navigationClass' => 'dc-admin-nav-classic-sidebar'])
 
@@ -32,7 +31,7 @@
             ],
         ]),
     ])
-    <script src="{{ admin_static_asset('vendor/laravel-admin/global-navigation.js', true) }}"></script>
+    <script src="{{ admin_static_asset('vendor/laravel-admin/global-navigation.js') }}"></script>
 @else
     @include('admin::navigation.classic-sidebar')
 @endif
