@@ -31,10 +31,12 @@ class ActionPanelTest extends TestCase
                 ->prepend('<a class="btn">First</a>');
             $html = html_entity_decode($tools->render());
             self::assertStringContainsString('data-grid-panel', $html);
+            self::assertStringContainsString('gap-loading', $html);
             self::assertStringContainsString('"group":"A & B"', $html);
             self::assertStringNotContainsString('restricted', $html);
             self::assertLessThan(strpos($html, 'Save'), strpos($html, 'First'));
             self::assertSame($assets, [Admin::$style, Admin::$deferredScript]);
+            self::assertStringNotContainsString('gap-loading', $tools->actionPanel(false)->render());
         } finally {
             [Admin::$style, Admin::$deferredScript] = $assets;
             Container::setInstance($previous);

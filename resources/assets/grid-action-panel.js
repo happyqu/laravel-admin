@@ -3,7 +3,6 @@
     function initPanel(marker) {
         const bar = marker.parentElement;
         const options = JSON.parse(marker.dataset.gridPanel);
-        marker.remove();
         const zh = /^zh/i.test(options.locale);
         const labels = Object.assign(zh ? {
             title: '全部操作', search: '搜索操作或分组', other: '其他操作',
@@ -153,7 +152,15 @@
     }
 
     function initPanels() {
-        document.querySelectorAll('[data-grid-panel]').forEach(initPanel);
+        document.querySelectorAll('[data-grid-panel]').forEach(function (marker) {
+            try {
+                initPanel(marker);
+            } catch (error) {
+                console.error('Unable to initialize the Grid action panel.', error);
+            } finally {
+                marker.remove();
+            }
+        });
     }
 
     if (document.readyState === 'loading') {

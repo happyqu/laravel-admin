@@ -222,6 +222,10 @@ class Tools implements Renderable
         $user = app()->bound('auth') ? \Encore\Admin\Facades\Admin::user() : null;
         $options['user'] = $user ? $user->getAuthIdentifier() : null;
         $options['locale'] = app()->getLocale();
-        return '<span hidden data-grid-panel="'.e(json_encode($options)).'"></span>'.$html;
+        $loading = empty($options['disabled'])
+            ? '<span class="btn btn-sm btn-default gap-loading" role="status">'.e(trans('admin.loading')).'</span>'
+            : '';
+
+        return '<span hidden data-grid-panel="'.e(json_encode($options)).'">'.$loading.'</span>'.$html;
     }
 }
