@@ -38,12 +38,20 @@ test('short bars stay inline, long bars preserve groups and existing button node
     window.eval(source);
     find('.btn-primary').click();
     assert.equal(find('.gap-row .btn'), original);
+    assert.deepEqual(
+        Array.from(find('.gap-shortcuts').children, button => button.textContent),
+        ['Item 0', 'Item 1', 'Item 2']
+    );
     assert.equal(bar.querySelectorAll('.gap-row.gap-danger .btn').length, 1);
     assert.equal(find('.gap-count').textContent, 'Favorite 3/5');
     assert.equal(bar.querySelectorAll('dialog').length, 1);
+    find('.gap-star[aria-pressed="true"]').click();
+    assert.equal(find('.gap-shortcuts').childElementCount, 2);
     for (const star of bar.querySelectorAll('.gap-star')) if (star.getAttribute('aria-pressed') === 'false') star.click();
+    assert.equal(find('.gap-shortcuts').childElementCount, 5);
     find('.close').click();
     assert.equal(find('.gap-shortcuts').childElementCount, 5);
+    assert.equal(find('.gap-shortcuts button'), original);
     assert.equal(find('.gap-count').textContent, 'Favorite 5/5');
     assert.equal(JSON.parse(window.localStorage.getItem(window.localStorage.key(0))).length, 5);
 });

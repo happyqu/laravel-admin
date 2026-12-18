@@ -113,6 +113,22 @@
                 item.row.hidden = !(item.group + ' ' + item.name).toLowerCase().includes(query);
                 const target = !panel.open && pinned ? shortcuts : item.slot;
                 if (item.node.parentElement !== target) target.appendChild(item.node);
+
+                // The modal makes the toolbar inert. Keep a visual copy there
+                // while the original button is available inside the dialog.
+                if (panel.open && pinned) {
+                    if (!item.preview) {
+                        item.preview = item.node.cloneNode(true);
+                        item.preview.setAttribute('aria-hidden', 'true');
+                        item.preview.inert = true;
+                        item.preview.removeAttribute('id');
+                        item.preview.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+                    }
+                    shortcuts.appendChild(item.preview);
+                } else if (item.preview) {
+                    item.preview.remove();
+                    item.preview = null;
+                }
             });
             groups.forEach(list => { list.parentElement.hidden = !list.querySelector('.gap-row:not([hidden])'); });
             empty.hidden = !!grid.querySelector('section:not([hidden])');
