@@ -1,0 +1,19 @@
+.gap-shortcuts { display:inline-flex; flex-wrap:wrap; gap:5px; vertical-align:middle; margin-right:5px }
+.gap-dialog { position:fixed; inset:0; margin:auto; width:min(960px,94vw); max-height:82vh; padding:20px; border:0; border-radius:10px; color:#25364a; box-shadow:0 16px 60px #14294333; text-align:left; overflow:auto }
+.gap-dialog::backdrop { background:rgba(18,35,54,.38) }
+.gap-dialog [hidden] { display:none!important }
+.gap-head { display:flex; align-items:center; gap:16px; font-size:17px }
+.gap-head input { flex:1; min-width:0 }
+.gap-hint { margin:12px 0; font-size:13px; color:#65758a }
+.gap-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:16px }
+.gap-grid section:only-child { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); column-gap:12px }
+.gap-grid h4 { grid-column:1/-1; margin:0 0 6px; padding:8px; font-size:14px; font-weight:bold; color:#276490; background:#eef5fb }
+.gap-row { display:flex; align-items:center; border-radius:4px }
+.gap-row:hover,.gap-row:focus-within { background:#f1f6fa }
+.gap-row > span { flex:1; min-width:0 }
+.gap-row .btn { width:100%; text-align:left; white-space:normal; overflow-wrap:anywhere; background:transparent!important; box-shadow:none; border-color:transparent!important; color:#29394c!important; font-size:14px; padding:8px 4px }
+.gap-row .btn.gap-danger { color:#b32d24!important }
+.gap-shortcuts .btn.gap-danger { background:#fff; border-color:#d98e88; color:#b32d24 }
+.gap-star { background:none; border:0; padding:4px 7px; font-size:19px; color:#65758a }
+.gap-star[aria-pressed=true] { color:#ae6900 }
+.gap-star:disabled { opacity:.35 }

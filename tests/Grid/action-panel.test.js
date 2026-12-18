@@ -1,0 +1,69 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {JSDOM} = require('jsdom');
+const source = require('node:fs').readFileSync(require.resolve('../../resources/assets/grid-action-panel.js'), 'utf8');
+
+function setup(count, configured = false) {
+    const dom = new JSDOM('<div><span data-grid-panel></span><div class="btn-group"><button class="btn">Filter</button></div></div>',
+        {url: 'https://example.test/admin/items', runScripts: 'outside-only'});
+    const {window} = dom;
+    const {document, HTMLDialogElement} = window;
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new window.Event('close')); };
+    const bar = document.querySelector('div');
+    bar.firstChild.dataset.gridPanel = JSON.stringify({threshold: configured ? 1 : 8, user: 42});
+    for (let i = 0; i < count; i++) {
+        const node = document.createElement(configured ? 'span' : 'button');
+        if (configured) {
+            node.dataset.panelAction = JSON.stringify({key: String(i), group: i ? 'Records' : 'Danger',
+                favorite: i === 1, confirm: i ? '' : 'Confirm?'});
+            node.innerHTML = '<button class="btn">Item ' + i + '</button>';
+        } else {
+            node.className = 'btn';
+            node.textContent = 'Item ' + i;
+        }
+        bar.append(node);
+    }
+    window.eval(source);
+    return {window, bar, find: selector => bar.querySelector(selector)};
+}
+
+test('short bars stay inline, long bars preserve groups and existing button nodes', () => {
+    assert.equal(setup(7).find('dialog'), null);
+    const {bar, find, window} = setup(10);
+    const original = find('.gap-shortcuts button');
+    assert.equal(find('.gap-shortcuts').childElementCount, 3);
+    assert.ok(find('.btn-group button'));
+    window.eval(source);
+    find('.btn-primary').click();
+    assert.equal(find('.gap-row .btn'), original);
+    assert.equal(bar.querySelectorAll('dialog').length, 1);
+    for (const star of bar.querySelectorAll('.gap-star')) if (star.getAttribute('aria-pressed') === 'false') star.click();
+    find('.close').click();
+    assert.equal(find('.gap-shortcuts').childElementCount, 5);
+    assert.equal(JSON.parse(window.localStorage.getItem(window.localStorage.key(0))).length, 5);
+});
+
+test('group search, pinning and confirmation preserve original handlers', () => {
+    const {window, find} = setup(3, true);
+    assert.equal(find('.gap-shortcuts').textContent, 'Item 1');
+    find('.btn-primary').click();
+    const input = find('input');
+    input.value = 'missing';
+    input.oninput();
+    assert.equal(find('p').hidden, false);
+    input.value = 'danger';
+    input.oninput();
+    assert.equal(find('section:not([hidden]) h4').textContent, 'Danger');
+    const button = find('.gap-danger');
+    let calls = 0;
+    button.onclick = () => calls++;
+    window.confirm = () => false;
+    button.click();
+    assert.equal(calls, 0);
+    assert.ok(find('dialog').open);
+    window.confirm = () => true;
+    button.click();
+    assert.equal(calls, 1);
+    assert.equal(find('dialog').open, false);
+});

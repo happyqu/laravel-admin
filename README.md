@@ -286,6 +286,26 @@ $grid->filter(function ($filter) {
 
 ## Action 与工具权限
 
+### Grid 工具栏收纳
+
+默认有 8 个及以上可收纳按钮时，Grid 显示可搜索的「全部操作」面板。已有 `append()`、`prepend()` 无需迁移。自动收纳只处理工具栏直属、有文字的 `a.btn` 和 `button.btn`，保留筛选、批量操作和下拉按钮组。为按钮添加 `data-panel-ignore` 可让它始终留在外面。浏览器不支持原生 dialog 时保留平铺布局。
+
+使用 `appendAction()` 可以指定稳定的操作标识、分组、默认常用状态和可选确认文案。它接收与 `append()` 相同的工具对象或 HTML，每项应包含一个按钮。以下示例中的工具对象由业务页面提供。
+
+```php
+$grid->tools(function (\Encore\Admin\Grid\Tools $tools) use ($edit, $import, $replace) {
+    $tools->actionPanel(['key' => 'records'])
+        ->appendAction($edit, 'edit', '记录管理', true)
+        ->appendAction($import, 'import', '数据交换')
+        ->appendAction($replace, 'replace', '数据交换', false, '将覆盖已有记录，继续吗？');
+});
+```
+
+- 调用 `actionPanel()` 或首次使用 `appendAction()` 默认从 1 项开始收纳。用 `actionPanel(['threshold' => 6])` 调整数量，用 `actionPanel(false)` 关闭收纳。确认文案仍生效。已有确认弹窗的操作可省略此参数，服务端仍需校验权限。
+- 面板支持按名称和分组搜索。未分组的按钮归入「其他操作」。纯自动模式默认展示前 3 个非危险按钮。带有 `btn-danger` 或确认文案的按钮保留风险标识，红色样式本身不会触发确认。
+- 点击星标可以设置最多 5 个常用操作。设置保存在当前浏览器，按用户、页面路径及 `key` 区分。同页多个 Grid 请分别指定不同的 `key`。未显式指定标识的按钮使用文字作为标识，重名时无法收藏，请改用唯一标识。
+- 默认提供中文和英文界面。可用 `actionPanel(['labels' => ['title' => '更多操作']])` 覆盖文案，支持 `title`、`search`、`other`、`empty`、`close`、`pin` 和 `hint`。
+
 ### 选择类型
 
 以下类型均位于 `Encore\Admin` 命名空间：

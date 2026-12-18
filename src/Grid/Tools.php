@@ -3,6 +3,7 @@
 namespace Encore\Admin\Grid;
 
 use Encore\Admin\Actions\GridAction;
+use Encore\Admin\Admin;
 use Encore\Admin\Grid;
 use Encore\Admin\Grid\Tools\AbstractTool;
 use Encore\Admin\Grid\Tools\BatchActions;
@@ -26,6 +27,35 @@ class Tools implements Renderable
      * @var Collection
      */
     protected $tools;
+
+    protected $panel = [];
+
+    protected $actionMetadata = [];
+
+    public function appendAction($tool, string $key, string $group, bool $favorite = false, string $confirm = '')
+    {
+        if ($key === '' || isset($this->actionMetadata[$key])) {
+            throw new \InvalidArgumentException('Each toolbar action needs a unique, non-empty key.');
+        }
+        $this->actionMetadata[$key] = compact('key', 'group', 'favorite', 'confirm');
+        if ($tool instanceof GridAction) {
+            $tool->setGrid($this->grid);
+        }
+        $this->tools->put('action:'.$key, $tool);
+        if ($this->panel === []) {
+            $this->actionPanel();
+        }
+
+        return $this;
+    }
+
+    /** Configure the action panel, or pass false to preserve the inline toolbar. */
+    public function actionPanel($options = [])
+    {
+        $this->panel = $options === false ? false : array_replace(['threshold' => 1], $options);
+
+        return $this;
+    }
 
     /**
      * Create a new Tools instance.
@@ -147,7 +177,7 @@ class Tools implements Renderable
      */
     public function render()
     {
-        return $this->tools->map(function ($tool) {
+        $html = $this->tools->map(function ($tool) {
             if ($tool instanceof AbstractTool) {
                 $tool->setGrid($this->grid);
                 if (!$tool->allowed()) {
@@ -170,6 +200,33 @@ class Tools implements Renderable
             }
 
             return (string) $tool;
+        })->map(function ($html, $index) {
+            if ($html && is_string($index) && str_starts_with($index, 'action:')) {
+                $meta = $this->actionMetadata[substr($index, 7)];
+
+                return '<span data-panel-action="'.e(json_encode($meta)).'">'.$html.'</span>';
+            }
+
+            return $html;
         })->implode(' ');
+
+        if (!$html || ($this->panel === false && !$this->actionMetadata)) {
+            return $html;
+        }
+
+        $options = $this->panel === false ? ['disabled' => true] : $this->panel;
+        $options += ['threshold' => 8];
+        if (!$this->actionMetadata && preg_match_all('/<(?:a|button)\b/i', $html) < $options['threshold']) {
+            return $html;
+        }
+
+        $user = app()->bound('auth') ? \Encore\Admin\Facades\Admin::user() : null;
+        $options['user'] = $user ? $user->getAuthIdentifier() : null;
+        $options['locale'] = app()->getLocale();
+        $assets = __DIR__.'/../../resources/assets/grid-action-panel';
+        Admin::style(file_get_contents($assets.'.css'));
+        Admin::script(file_get_contents($assets.'.js'), true);
+
+        return '<span hidden data-grid-panel="'.e(json_encode($options)).'"></span>'.$html;
     }
 }
