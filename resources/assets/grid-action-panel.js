@@ -7,10 +7,10 @@
         const zh = /^zh/i.test(options.locale);
         const labels = Object.assign(zh ? {
             title: '全部操作', search: '搜索操作或分组', other: '其他操作',
-            empty: '没有匹配的操作', close: '关闭', pin: '常用', hint: '点击星标设置常用操作，最多 5 项'
+            empty: '没有匹配的操作', close: '关闭', pin: '常用', hint: '点击星标添加到工具栏'
         } : {
             title: 'All actions', search: 'Search actions or groups', other: 'Other actions',
-            empty: 'No matching actions', close: 'Close', pin: 'Favorite', hint: 'Star up to 5 actions for the toolbar'
+            empty: 'No matching actions', close: 'Close', pin: 'Favorite', hint: 'Star an action to add it to the toolbar'
         }, options.labels);
         const items = [];
         Array.from(bar.children).forEach(function (node) {
@@ -30,7 +30,7 @@
             const name = button.textContent.trim().replace(/\s+/g, ' ');
             if (!name) return;
             items.push({node, button, name, key: meta.key || name, group: meta.group || labels.other,
-                favorite: meta.favorite, danger: !!meta.confirm || button.classList.contains('btn-danger')});
+                favorite: meta.favorite, danger: !!meta.confirm || button.hasAttribute('data-panel-danger')});
         });
         const panel = document.createElement('dialog');
         if (options.disabled || !items.length || items.length < options.threshold || !panel.showModal) return;
@@ -55,40 +55,50 @@
         const unique = key => items.filter(i => i.key === key).length === 1;
         const selected = new Set(pins.filter(unique).slice(0, 5));
         const shortcuts = add(bar, 'span', 'gap-shortcuts');
-        const trigger = add(bar, 'button', 'btn btn-sm btn-primary', labels.title);
+        const trigger = add(bar, 'button', 'btn btn-sm btn-primary gap-trigger', labels.title);
+        add(trigger, 'i', 'fa fa-ellipsis-h').setAttribute('aria-hidden', 'true');
         trigger.setAttribute('aria-haspopup', 'dialog');
         panel.className = 'gap-dialog';
         panel.setAttribute('aria-label', labels.title);
         bar.appendChild(panel);
         const header = add(panel, 'div', 'gap-head');
-        add(header, 'strong', '', labels.title);
-        const input = add(header, 'input', 'form-control');
+        add(header, 'h2', 'gap-title', labels.title);
+        const close = add(header, 'button', 'close gap-close', '×');
+        close.setAttribute('aria-label', labels.close);
+        close.onclick = () => panel.close();
+        const search = add(panel, 'div', 'gap-search');
+        add(search, 'i', 'fa fa-search').setAttribute('aria-hidden', 'true');
+        const input = add(search, 'input', 'form-control');
         input.type = 'search';
         input.placeholder = labels.search;
         input.setAttribute('aria-label', labels.search);
-        const close = add(header, 'button', 'close', '×');
-        close.setAttribute('aria-label', labels.close);
-        close.onclick = () => panel.close();
-        add(panel, 'div', 'gap-hint', labels.hint);
-        const grid = add(panel, 'div', 'gap-grid');
-        const empty = add(panel, 'p', '', labels.empty);
+        const body = add(panel, 'div', 'gap-body');
+        const grid = add(body, 'div', 'gap-grid');
+        const empty = add(body, 'p', 'gap-empty', labels.empty);
+        empty.setAttribute('role', 'status');
+        const footer = add(panel, 'div', 'gap-footer');
+        add(footer, 'span', '', labels.hint);
+        const count = add(footer, 'span', 'gap-count');
+        count.setAttribute('aria-live', 'polite');
         const groups = new Map();
         items.forEach(function (item) {
             if (!groups.has(item.group)) {
                 const section = add(grid, 'section', '');
                 add(section, 'h4', '', item.group);
-                groups.set(item.group, section);
+                groups.set(item.group, add(section, 'div', 'gap-items'));
             }
             const row = item.row = add(groups.get(item.group), 'div', 'gap-row');
+            item.slot = add(row, 'div', 'gap-action');
             const star = item.star = add(row, 'button', 'gap-star');
             star.setAttribute('aria-label', labels.pin + ' ' + item.name);
+            star.title = labels.pin + ' · ' + item.name;
             star.hidden = !unique(item.key);
             star.onclick = function () {
                 if (!selected.delete(item.key)) selected.add(item.key);
                 try { localStorage.setItem(storageKey, JSON.stringify(Array.from(selected))); } catch (_) {}
                 refresh();
             };
-            if (item.danger) item.button.classList.add('gap-danger');
+            if (item.danger) row.classList.add('gap-danger');
             item.button.addEventListener('click', function () {
                 if (panel.open && !item.button.matches('.disabled,:disabled,[aria-disabled=true]')) panel.close();
             }, true);
@@ -101,17 +111,19 @@
                 item.star.setAttribute('aria-pressed', String(pinned));
                 item.star.disabled = !pinned && selected.size >= 5;
                 item.row.hidden = !(item.group + ' ' + item.name).toLowerCase().includes(query);
-                const target = !panel.open && pinned ? shortcuts : item.row;
+                const target = !panel.open && pinned ? shortcuts : item.slot;
                 if (item.node.parentElement !== target) target.appendChild(item.node);
             });
-            groups.forEach(section => { section.hidden = !section.querySelector('.gap-row:not([hidden])'); });
+            groups.forEach(list => { list.parentElement.hidden = !list.querySelector('.gap-row:not([hidden])'); });
             empty.hidden = !!grid.querySelector('section:not([hidden])');
+            count.textContent = labels.pin + ' ' + selected.size + '/5';
         }
         input.oninput = refresh;
         trigger.onclick = function () {
             input.value = '';
             panel.showModal();
             refresh();
+            body.scrollTop = 0;
             input.focus();
         };
         panel.onclose = refresh;

@@ -302,7 +302,7 @@ $grid->tools(function (\Encore\Admin\Grid\Tools $tools) use ($edit, $import, $re
 ```
 
 - 调用 `actionPanel()` 或首次使用 `appendAction()` 默认从 1 项开始收纳。用 `actionPanel(['threshold' => 6])` 调整数量，用 `actionPanel(false)` 关闭收纳。确认文案仍生效。已有确认弹窗的操作可省略此参数，服务端仍需校验权限。
-- 面板支持按名称和分组搜索。未分组的按钮归入「其他操作」。纯自动模式默认展示前 3 个非危险按钮。带有 `btn-danger` 或确认文案的按钮保留风险标识，红色样式本身不会触发确认。
+- 面板支持按名称和分组搜索。未分组的按钮归入「其他操作」。纯自动模式默认展示前 3 个普通按钮。带有确认文案或 `data-panel-danger` 的操作在面板内用红色标识。需要确认时可使用 `appendAction()` 的确认文案，也可沿用按钮已有的确认流程。
 - 点击星标可以设置最多 5 个常用操作。设置保存在当前浏览器，按用户、页面路径及 `key` 区分。同页多个 Grid 请分别指定不同的 `key`。未显式指定标识的按钮使用文字作为标识，重名时无法收藏，请改用唯一标识。
 - 默认提供中文和英文界面。可用 `actionPanel(['labels' => ['title' => '更多操作']])` 覆盖文案，支持 `title`、`search`、`other`、`empty`、`close`、`pin` 和 `hint`。
 

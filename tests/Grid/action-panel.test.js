@@ -19,7 +19,8 @@ function setup(count, configured = false) {
                 favorite: i === 1, confirm: i ? '' : 'Confirm?'});
             node.innerHTML = '<button class="btn">Item ' + i + '</button>';
         } else {
-            node.className = 'btn';
+            node.className = 'btn btn-danger';
+            if (i === 9) node.setAttribute('data-panel-danger', '');
             node.textContent = 'Item ' + i;
         }
         bar.append(node);
@@ -37,10 +38,13 @@ test('short bars stay inline, long bars preserve groups and existing button node
     window.eval(source);
     find('.btn-primary').click();
     assert.equal(find('.gap-row .btn'), original);
+    assert.equal(bar.querySelectorAll('.gap-row.gap-danger .btn').length, 1);
+    assert.equal(find('.gap-count').textContent, 'Favorite 3/5');
     assert.equal(bar.querySelectorAll('dialog').length, 1);
     for (const star of bar.querySelectorAll('.gap-star')) if (star.getAttribute('aria-pressed') === 'false') star.click();
     find('.close').click();
     assert.equal(find('.gap-shortcuts').childElementCount, 5);
+    assert.equal(find('.gap-count').textContent, 'Favorite 5/5');
     assert.equal(JSON.parse(window.localStorage.getItem(window.localStorage.key(0))).length, 5);
 });
 
@@ -55,7 +59,9 @@ test('group search, pinning and confirmation preserve original handlers', () => 
     input.value = 'danger';
     input.oninput();
     assert.equal(find('section:not([hidden]) h4').textContent, 'Danger');
-    const button = find('.gap-danger');
+    const button = find('.gap-danger .btn');
+    button.classList.add('btn-danger');
+    find('.gap-danger .gap-star').click();
     let calls = 0;
     button.onclick = () => calls++;
     window.confirm = () => false;
@@ -66,4 +72,6 @@ test('group search, pinning and confirmation preserve original handlers', () => 
     button.click();
     assert.equal(calls, 1);
     assert.equal(find('dialog').open, false);
+    assert.equal(find('.gap-shortcuts .btn-danger'), button);
+    assert.equal(button.className, 'btn btn-danger');
 });
