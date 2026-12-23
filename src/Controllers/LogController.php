@@ -30,7 +30,9 @@ class LogController extends AdminController
         $grid->perPages([20, 50, 100]);
 
         $grid->column('id', 'ID')->sortable();
-        $grid->column('user.name', trans('admin.operation_log_user'));
+        $grid->column('user_id', trans('admin.operation_log_user'))->display(function () {
+            return e($this->operatorLabel());
+        });
         $grid->column('method', trans('admin.http.method'))->display(function ($method) {
             $color = Arr::get(OperationLog::$methodColors, $method, 'grey');
 
@@ -58,13 +60,25 @@ class LogController extends AdminController
         $grid->disableCreateButton();
 
         $grid->filter(function (Grid\Filter $filter) {
-            $userModel = config('admin.database.users_model');
+            $filter->disableIdFilter();
+            $filter->column(6, function (Grid\Filter $filter) {
+                $filter->where(function ($query) {
+                    $id = is_scalar($this->input) ? trim((string) $this->input) : '';
+                    if (!ctype_digit($id)) {
+                        return $query->whereRaw('1 = 0');
+                    }
 
-            $filter->equal('user_id', trans('admin.operation_log_user'))->select($userModel::query()->orderBy('name')->pluck('name', 'id'));
-            $filter->equal('method', trans('admin.http.method'))->select(array_combine(OperationLog::$methods, OperationLog::$methods));
-            $filter->like('path', trans('admin.http.path'));
-            $filter->equal('ip');
-            $filter->between('created_at', trans('admin.created_at'))->datetime();
+                    return $query->where('user_id', $id);
+                }, trans('admin.operation_log_user').' ID', 'operator_id');
+                $filter->equal('method', trans('admin.http.method'))->select(array_combine(OperationLog::$methods, OperationLog::$methods));
+                $filter->equal('ip', 'IP');
+                $filter->equal('id', trans('admin.operation_log_id'));
+            });
+            $filter->column(6, function (Grid\Filter $filter) {
+                $filter->equal('user_id', trans('admin.operation_log_user'))->select(OperationLog::operatorOptions());
+                $filter->like('path', trans('admin.http.path'));
+                $filter->between('created_at', trans('admin.created_at'))->datetime();
+            });
         });
 
         return $grid;

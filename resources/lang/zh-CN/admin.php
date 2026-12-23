@@ -142,6 +142,7 @@ return [
     'password_invalid'       => '密码不符合配置的要求。',
     'password_rule'          => '密码必须是 :min 至 :max 位字符，至少包含 1 个大写字母、1 个小写字母、1 个数字和 1 个特殊字符（:symbols）。',
     'operation_log_user'     => '操作人',
+    'operation_log_id'       => '日志 ID',
     'operation_log_input'    => '请求参数',
     'operation_log_result'   => '结果',
     'operation_log_failed'   => '失败',

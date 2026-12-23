@@ -143,6 +143,7 @@ return [
     'password_rule'          => 'The password must be :min to :max characters long and contain at least 1 lowercase letter, 1 uppercase letter, 1 digit and 1 special character (:symbols).',
 
     'operation_log_user'     => 'Operator',
+    'operation_log_id'       => 'Log ID',
     'operation_log_input'    => 'Request parameters',
     'operation_log_result'   => 'Result',
     'operation_log_failed'   => 'Failed',

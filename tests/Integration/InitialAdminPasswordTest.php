@@ -274,5 +274,15 @@ class InitialAdminPasswordTest extends TestCase
         $this->assertSame('[REDACTED]', $data['password']);
         $this->assertSame('succeeded', $data['_admin_audit']['outcome']);
         $this->assertSame(200, $data['_admin_audit']['http_status']);
+        $user = Administrator::firstOrFail();
+        $label = $user->name.' · '.$user->username.' · #'.$user->id;
+        $this->assertSame($label, OperationLog::operatorOptions()[$user->id]);
+        $user->update(['name' => 'Renamed']);
+        $this->assertSame($label, $log->operatorLabel());
+        Administrator::query()->whereKey($user->id)->delete();
+        $this->assertSame($label, $log->refresh()->operatorLabel());
+        $this->assertArrayNotHasKey($user->id, OperationLog::operatorOptions());
+        $log->input = '{}';
+        $this->assertSame('#'.$user->id, $log->operatorLabel());
     }
 }

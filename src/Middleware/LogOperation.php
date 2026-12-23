@@ -26,8 +26,10 @@ class LogOperation
         // Capture before a controller sanitizes input or changes the authenticated user.
         $input = $this->redact($request->input());
         unset($input['_admin_audit']);
+        $user = Admin::user();
+        $actor = $this->redact(['name' => $user->name ?? null, 'username' => $user->username ?? null]);
         $log = [
-            'user_id' => Admin::user()->getAuthIdentifier(),
+            'user_id' => $user->getAuthIdentifier(),
             'path'    => substr($request->path(), 0, 255),
             'method'  => $request->method(),
             'ip'      => $request->getClientIp(),
@@ -42,7 +44,9 @@ class LogOperation
             throw $exception;
         } finally {
             try {
-                $log['input'] = $this->encodeInput($input, $this->result($request, $response, $failure, $started));
+                $result = $this->result($request, $response, $failure, $started);
+                $result['actor'] = $actor;
+                $log['input'] = $this->encodeInput($input, $result);
                 $this->persist($log);
             } catch (\Throwable $exception) {
                 // Logging must never break the admin request, but a broken log table would
@@ -119,7 +123,7 @@ class LogOperation
     {
         $flags = JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
         if (strlen(json_encode($result, $flags) ?: '') > 16000) {
-            $result = array_intersect_key($result, array_flip(['http_status', 'outcome', 'duration_ms', 'business_status']))
+            $result = array_intersect_key($result, array_flip(['http_status', 'outcome', 'duration_ms', 'business_status', 'actor']))
                 + ['metadata_truncated' => true];
         }
         $json = json_encode(['_admin_audit' => $result] + $input, $flags);
