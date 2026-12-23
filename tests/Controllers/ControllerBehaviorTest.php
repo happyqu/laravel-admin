@@ -109,6 +109,31 @@ class ControllerBehaviorTest extends TestCase
         $this->assertFalse($controller->testGuard->remember);
     }
 
+    public function test_login_json_errors_throttling_and_intended_redirect(): void
+    {
+        app()->instance('session.store', $this->session);
+        $controller = new class extends AuthController {
+            protected function guard() { return $this; }
+            public function attempt($credentials, $remember) { return $credentials['password'] === 'correct'; }
+        };
+        $request = $this->request(['username' => 'user', 'password' => 'wrong'], 'POST');
+        $request->headers->set('Accept', 'application/json');
+        for ($i = 0; $i < 5; $i++) {
+            $response = $controller->postLogin($request);
+            $this->assertSame(422, $response->getStatusCode());
+            $this->assertNotEmpty($response->getData()->message);
+        }
+        $response = $controller->postLogin($request);
+        $this->assertSame(429, $response->getStatusCode());
+        $this->assertTrue($response->headers->has('Retry-After'));
+
+        $this->session->put('url.intended', 'http://localhost/admin/orders');
+        $request->merge(['username' => 'another', 'password' => 'correct']);
+        $this->assertSame('http://localhost/admin/orders', $controller->postLogin($request)->getData()->redirect);
+        $request = $this->request(['username' => 'another', 'password' => 'correct'], 'POST');
+        $this->assertSame('http://localhost/admin', $controller->postLogin($request)->getTargetUrl());
+    }
+
     public function test_logout_rotates_the_csrf_token_and_invalidates_session_data(): void
     {
         $controller = new class extends AuthController {

@@ -54,10 +54,13 @@ class AuthController extends Controller
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
 
+            $message = trans('admin.too_many_attempts', ['seconds' => $seconds]);
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 429, ['Retry-After' => $seconds]);
+            }
+
             return back()->withInput($request->except(['password', 'password_confirmation']))
-                ->withErrors([
-                    $this->username() => trans('admin.too_many_attempts', ['seconds' => $seconds]),
-                ]);
+                ->withErrors([$this->username() => $message]);
         }
 
         if ($this->guard()->attempt($credentials, $remember)) {
@@ -67,6 +70,10 @@ class AuthController extends Controller
         }
 
         RateLimiter::hit($throttleKey, 60);
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $this->getFailedLoginMessage()], 422);
+        }
 
         return back()->withInput($request->except(['password', 'password_confirmation']))->withErrors([
             $this->username() => $this->getFailedLoginMessage(),
@@ -208,7 +215,7 @@ class AuthController extends Controller
      *
      * @param \Illuminate\Http\Request $request
      *
-     * @return \Illuminate\Http\RedirectResponse
+     * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
      */
     protected function sendLoginResponse(Request $request)
     {
@@ -216,7 +223,11 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended($this->redirectPath());
+        $redirect = redirect()->intended($this->redirectPath());
+
+        return $request->expectsJson()
+            ? response()->json(['redirect' => $redirect->getTargetUrl()])
+            : $redirect;
     }
 
     /**
