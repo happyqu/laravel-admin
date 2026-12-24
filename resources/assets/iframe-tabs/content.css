@@ -16,6 +16,9 @@
 
 #admin-content {
     padding-top: 0;
+    /* The iframe has no header. Override AdminLTE's inline height calculation. */
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
 }
 
 #back-to-top {

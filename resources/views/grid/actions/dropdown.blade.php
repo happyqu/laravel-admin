@@ -22,25 +22,36 @@
 </div>
 
 <script>
-    $('.table-responsive').on('shown.bs.dropdown', function(e) {
-        var t = $(this),
-            m = $(e.target).find('.dropdown-menu'),
-            tb = t.offset().top + t.height(),
-            mb = m.offset().top + m.outerHeight(true),
-            d = 20;
-        if (t[0].scrollWidth > t.innerWidth()) {
-            if (mb + d > tb) {
-                t.css('padding-bottom', ((mb + d) - tb));
+    $('.table-responsive').off('.gridDropdownActions')
+        .on('shown.bs.dropdown.gridDropdownActions', '.grid-dropdown-actions', function () {
+            var table = $(this).closest('.table-responsive')[0],
+                menu = $(this).children('.dropdown-menu')[0],
+                rect = this.getBoundingClientRect(),
+                bounds = table.getBoundingClientRect(),
+                scrollable = table.scrollWidth > table.clientWidth,
+                above = rect.bottom - Math.max(8, scrollable ? bounds.top : 0),
+                below = window.innerHeight - rect.top - 13,
+                up = menu.offsetHeight > below && above > below;
+
+            // Override row-based positioning in previously published admin styles.
+            menu.style.setProperty('top', up ? 'auto' : '5px', 'important');
+            menu.style.setProperty('bottom', up ? '0' : 'auto', 'important');
+            menu.style.maxHeight = Math.max(0, up ? above : below) + 'px';
+            menu.style.overflowY = 'auto';
+
+            if (!scrollable) {
+                table.style.overflow = 'visible';
+            } else if (!up) {
+                var extra = menu.getBoundingClientRect().bottom - bounds.bottom + 8;
+                if (extra > 0) {
+                    table.style.setProperty('padding-bottom', extra + 'px', 'important');
+                }
             }
-        } else {
-            t.css('overflow', 'visible');
-        }
-    }).on('hidden.bs.dropdown', function() {
-        $(this).css({
-            'padding-bottom': '',
-            'overflow': ''
+        })
+        .on('hidden.bs.dropdown.gridDropdownActions', '.grid-dropdown-actions', function () {
+            $(this).children('.dropdown-menu').css({top: '', bottom: '', maxHeight: '', overflowY: ''});
+            $(this).closest('.table-responsive').css({paddingBottom: '', overflow: ''});
         });
-    });
 </script>
 
 @yield('child')
