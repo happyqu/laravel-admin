@@ -90,8 +90,16 @@
             };
         }
 
+        function menuPageId(url) {
+            var path = url.replace(/^(https?:\/\/[^\/]+?)(\/.+)$/,'$2');
+            return path == window.home_uri ? '_admin_dashboard' : path.replace(/\W/g, '_');
+        }
+
         $('body').on('click', '#tab-menu a.menu_tab', function () {
-            var pageId = getPageId(this);
+            syncTabMenu(getPageId(this));
+        });
+
+        function syncTabMenu(pageId) {
             var $ele = null;
             $(".sidebar-menu li a").each(function () {
                 var $meun = $(this);
@@ -108,7 +116,7 @@
                     $parent.siblings().removeClass('active').find('li').removeClass('active')
                 }, 500);
             }
-        });
+        }
 
         window.clickTab = function (href) {
             $(".sidebar-menu li a").each(function(){
@@ -174,9 +182,7 @@
             }
             var span = $(this).find('span');
 
-            var path = url.replace(/^(https?:\/\/[^\/]+?)(\/.+)$/,'$2');
-
-            var id = path == window.home_uri ? '_admin_dashboard' : path.replace(/\W/g, '_');
+            var id = menuPageId(url);
             addTabs({
                 id: id,
                 title: span.size() ? span.text() : $(this).text().length ? $(this).text() : '*',
@@ -222,9 +228,80 @@
                 urlType: 'absolute',
                 icon: '<i class="fa ' + window.home_icon + '"></i>'
             });
+            rememberIframeTabs(@json('laravel-admin.tabs.'.admin_base_path().'.'.(Admin::user()->id ?? 'guest')));
         } else {
             location.href = window.home_uri;
             $('body').html('....');
+        }
+
+        function rememberIframeTabs(key) {
+            // Snapshot once on exit, including tabs closed or renamed by child frames.
+            window.addEventListener('pagehide', function () {
+                var tabs = [];
+                $('.page-tabs-content a.menu_tab').each(function () {
+                    var id = getPageId(this);
+                    if (id === '_admin_dashboard') return;
+
+                    var iframe = findIframeById(id);
+                    var url = iframe.data('adminTabUrl');
+                    if (!url) return;
+                    try {
+                        var current = iframe[0].contentWindow.location;
+                        if (current.origin === location.origin && /^https?:$/.test(current.protocol)) {
+                            url = current.href;
+                        }
+                    } catch (e) {
+                        // A cross-origin redirect can prevent access to the current URL.
+                    }
+                    tabs.push({
+                        id: id,
+                        url: url,
+                        title: $(this).find('.page_tab_title').text(),
+                        icon: $(this).find('.page_tab_title i').attr('class') || '',
+                        close: canRemoveTab(id)
+                    });
+                });
+                try {
+                    sessionStorage.setItem(key, JSON.stringify({tabs: tabs, active: getActivePageId()}));
+                } catch (e) {
+                    // Storage may be disabled or full.
+                }
+            });
+
+            var state;
+            try {
+                var navigation = performance.getEntriesByType('navigation')[0];
+                var saved = sessionStorage.getItem(key);
+                sessionStorage.removeItem(key);
+                if (!navigation || navigation.type !== 'reload' || !saved) return;
+                state = JSON.parse(saved);
+            } catch (e) {
+                return;
+            }
+            if (!state || !Array.isArray(state.tabs)) return;
+
+            state.tabs.forEach(function (tab) {
+                if (!tab || typeof tab.id !== 'string' || !tab.id || findTabPanel(tab.id) ||
+                    typeof tab.url !== 'string' || !tab.url || typeof tab.title !== 'string') return;
+                var url;
+                try {
+                    url = new URL(tab.url, document.baseURI);
+                } catch (e) {
+                    return;
+                }
+                if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
+                window.openTab(url.href, tab.title, typeof tab.icon === 'string' ? tab.icon : '', tab.id, tab.close !== false);
+            });
+            $('.sidebar-menu li a[href]').each(function () {
+                var href = $(this).attr('href');
+                if (href && href !== '#' && !/^javascript|\(|\)/i.test(href)) {
+                    $(this).attr('data-pageid', menuPageId(href));
+                }
+            });
+            var active = typeof state.active === 'string' && findTabPanel(state.active)
+                ? state.active : '_admin_dashboard';
+            activeTabByPageId(active);
+            syncTabMenu(active);
         }
 
         $('body').on('click', '.main-header a.logo', function () {
