@@ -509,8 +509,7 @@
         recordRecent(item.id);
         closePanel();
 
-        var path = item.url.replace(/^(https?:\/\/[^/]+?)(\/.+)$/, '$2');
-        var pageId = path === window.home_uri ? '_admin_dashboard' : path.replace(/\W/g, '_');
+        var pageId = typeof window.menuPageId === 'function' ? window.menuPageId(item.url) : undefined;
 
         if (typeof window.openTab === 'function') {
             window.openTab(item.url, item.title, item.icon, pageId, true, 'absolute');

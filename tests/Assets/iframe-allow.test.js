@@ -11,7 +11,7 @@ const tabs = read('resources/assets/iframe-tabs/bootstrap-tab.js');
 
 function page() {
     const dom = new JSDOM(
-        '<!doctype html><html><body><div class="page-tabs-content"></div><div id="tab-content"></div></body></html>',
+        '<!doctype html><html><body><div class="menuTabs page-tabs-content"></div><div id="tab-content"></div></body></html>',
         { url: 'http://localhost/admin', runScripts: 'outside-only', virtualConsole: new VirtualConsole() }
     );
     const window = dom.window;
@@ -49,4 +49,22 @@ test('tab iframes request the saved columns on open and use the latest choices o
     window.adminGridColumns.save(url, '_columns_default', ['email']);
     window.refreshTabById('users', true);
     assert.equal(new URL(iframe.src).searchParams.get('_columns_default'), 'email');
+});
+
+test('double-click reloads the current page after returning from page two', async t => {
+    const w = page();
+    t.after(() => w.close());
+    await new Promise(resolve => w.$(() => resolve()));
+    w.addTabs({ id: 'users', url: '/users?page=2', urlType: 'absolute', title: 'Users' });
+    const frame = w.findIframeById('users')[0];
+    const current = frame.contentWindow;
+    current.history.pushState(null, '', '/users?page=1&q=active');
+    const reloads = [];
+    Object.defineProperty(frame, 'contentWindow', {
+        configurable: true,
+        value: { location: { reload: () => reloads.push(current.location.href) } }
+    });
+    w.findTabTitle('users').trigger('dblclick');
+    delete frame.contentWindow;
+    assert.deepEqual(reloads, ['http://localhost/users?page=1&q=active']);
 });

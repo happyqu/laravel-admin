@@ -55,10 +55,115 @@ function tabUrlWithSavedColumns(url) {
     return url && window.adminGridColumns ? window.adminGridColumns.withSavedColumns(url) : url;
 }
 
-//添加tab
+function menuPageId(href) {
+    var url = new URL(href, document.baseURI);
+    if (window.home_uri && url.href === new URL(window.home_uri, document.baseURI).href) {
+        return '_admin_dashboard';
+    }
+    var path = url.origin === location.origin ? url.pathname + url.search + url.hash : url.href;
+    // Reserve underscores for path separators, escaping all other punctuation.
+    return path.replace(/[^a-zA-Z0-9]/g, function (ch) {
+        return ch === '/' ? '_' : '$' + ch.charCodeAt(0).toString(16) + '$';
+    });
+}
+
+function syncTabMenu(pageId) {
+    var original = findIframeById(pageId).data('adminTabUrl');
+    var menuId = original ? menuPageId(original) : pageId;
+    var $menu = $('.sidebar-menu');
+    var $link = $menu.find('li a[href]').filter(function () {
+        var href = $(this).attr('href');
+        if (!href || href === '#' || /^javascript:/i.test(href)) return false;
+        try {
+            return menuPageId(href) === menuId;
+        } catch (error) {
+            return false;
+        }
+    }).first();
+    var $branches = $link.parents('ul.treeview-menu');
+    $menu.find('li.active').removeClass('active');
+    $menu.find('ul.treeview-menu.menu-open').not($branches).stop(true, true).removeClass('menu-open').hide();
+    $branches.stop(true, true).addClass('menu-open').show();
+    $link.parent().add($link.parents('li.treeview')).addClass('active');
+}
+
+function isPassUrl(href) {
+    return (window.pass_urls || []).some(function (part) {
+        return part && href.indexOf(part) !== -1;
+    });
+}
+
+function restorableTabUrl(href) {
+    if (typeof href !== 'string' || !href.trim()) return null;
+    try {
+        var url = new URL(href, document.baseURI);
+        if (url.origin === location.origin && /^https?:$/.test(url.protocol) && !isPassUrl(url.href)) {
+            return url.href;
+        }
+    } catch (error) {
+        // Ignore invalid entries without dropping the remaining tabs.
+    }
+    return null;
+}
+
+function rememberIframeTabs(key) {
+    var version = 2;
+    window.addEventListener('pagehide', function () {
+        var tabs = [];
+        $('.page-tabs-content a.menu_tab').each(function () {
+            var id = getPageId(this);
+            if (id === '_admin_dashboard') return;
+            var originalUrl = restorableTabUrl(findIframeById(id).data('adminTabUrl'));
+            var currentUrl = restorableTabUrl(getTabUrlById(id));
+            if (!originalUrl || !currentUrl) return;
+            var $title = $(this).find('.page_tab_title');
+            tabs.push({
+                id: id, originalUrl: originalUrl, currentUrl: currentUrl,
+                title: $title.text(), icon: $title.find('i').attr('class') || '',
+                close: canRemoveTab(id)
+            });
+        });
+        try {
+            sessionStorage.setItem(key, JSON.stringify({version: version, tabs: tabs, active: getActivePageId()}));
+        } catch (error) {
+            // Storage may be disabled or full.
+        }
+    });
+
+    var state;
+    try {
+        var navigation = performance.getEntriesByType('navigation')[0];
+        var saved = sessionStorage.getItem(key);
+        if (saved && navigation && navigation.type === 'reload') state = JSON.parse(saved);
+    } catch (error) {
+        // Start with the dashboard if storage is unavailable or corrupt.
+    }
+    var active = '_admin_dashboard';
+    if (state && state.version === version && Array.isArray(state.tabs)) {
+        state.tabs.forEach(function (tab) {
+            if (!tab || typeof tab.id !== 'string' || !tab.id || findTabPanel(tab.id) ||
+                typeof tab.title !== 'string') return;
+            var current = restorableTabUrl(tab.currentUrl);
+            var original = restorableTabUrl(tab.originalUrl);
+            if (!original || !current) return;
+            addTabs({
+                id: tab.id, url: current, originalUrl: original, urlType: 'absolute',
+                title: tab.title, close: tab.close !== false, activate: false,
+                icon: '<i class="' + (typeof tab.icon === 'string' ? tab.icon : '') + '"></i>'
+            });
+        });
+        if (typeof state.active === 'string' && findTabPanel(state.active)) active = state.active;
+    }
+    activeTabByPageId(active);
+    try {
+        sessionStorage.removeItem(key);
+    } catch (error) {
+        // Storage may be disabled.
+    }
+}
+
 var addTabs = function (options) {
     var defaultTabOptions = {
-        id: Math.random() * 200,
         urlType: "relative",
         title: "New page",
         icon: ''
@@ -72,7 +177,7 @@ var addTabs = function (options) {
         options.url = basePath + options.url;
     }
 
-    var pageId = options.id;
+    var pageId = options.id != null ? options.id : (options.url ? menuPageId(options.url) : Math.random() * 200);
     if (!window.use_icon) {
         options.icon = '<i class="fa fa-fa-ban" style="visibility:hiden;"></i>';
     }
@@ -118,7 +223,7 @@ var addTabs = function (options) {
                     time: 6000
                 }); //0代表加载的风格，支持0-2
             }
-            var $iframe = $("<iframe></iframe>").data('adminTabUrl', options.url)
+            var $iframe = $("<iframe></iframe>").data('adminTabUrl', options.originalUrl || options.url)
                 .attr("src", tabUrlWithSavedColumns(options.url)).css({
                 "width": "100%",
                 "height": "100%"
@@ -140,8 +245,7 @@ var addTabs = function (options) {
         $("#tab-content").append($tabPanel);
     }
 
-    activeTabByPageId(pageId);
-
+    if (options.activate !== false) activeTabByPageId(pageId);
 };
 
 //关闭tab
@@ -167,37 +271,12 @@ function getViewPort() {
 }
 
 function closeTabByPageId(pageId) {
-    var $title = findTabTitle(pageId); //有tab的标题
-    var $tabPanel = findTabPanel(pageId); //装有iframe
-
-    if ($title.hasClass("active")) {
-        //要关闭的tab处于活动状态
-        //要把active class传递给其它tab
-
-        //优先传递给后面的tab,没有的话就传递给前一个
-        var $nextTitle = $title.next();
-        var activePageId;
-        if ($nextTitle.size() > 0) {
-            activePageId = getPageId($nextTitle);
-        } else {
-            activePageId = getPageId($title.prev());
-        }
-
-        setTimeout(function () {
-            //某种bug，需要延迟执行
-            activeTabByPageId(activePageId);
-        }, 100);
-
-    } else {
-        //要关闭的tab不处于活动状态
-        //直接移除就可以了,不用传active class
-
-    }
-
-    $title.remove();
-    $tabPanel.remove();
-    // scrollToTab($('.menu_tab.active')[0]);
-
+    var $title = findTabTitle(pageId);
+    if (!$title || !canRemoveTab(pageId)) return;
+    var $next = $title.next().length ? $title.next() : $title.prev();
+    var active = $title.hasClass('active');
+    closeTabOnly(pageId);
+    if (active && $next.length) activeTabByPageId(getPageId($next));
 }
 
 function closeTabOnly(pageId) {
@@ -216,26 +295,18 @@ var closeCurrentTab = function () {
 
 function refreshTabById(pageId, force) {
     var $iframe = findIframeById(pageId);
-    var url = $iframe.data('adminTabUrl') || $iframe.attr('src');
+    if (!force) {
+        try {
+            $iframe[0].contentWindow.location.reload();
+        } catch (error) {
+            // Cross-origin frames cannot be reloaded directly.
+            force = true;
+        }
+    }
 
-    try{
-        if (/^https?:/.test(url) && url.indexOf(top.document.domain) < 0) {
-            $iframe.attr("src", tabUrlWithSavedColumns(url)); // 跨域状况下，重新设置url 刷新原始地址
-        } else {
-            $f = $iframe[0];
-            if (force) {
-                $iframe.attr("src", tabUrlWithSavedColumns(url)); //强制刷新到原始地址
-            } else {
-                $f.contentWindow.location.reload(true); //带参数刷新 当前页面 , url 可能与原始的有变化
-            }
-        }
-    }catch(err){
-        $f = $iframe[0];
-        if (force) {
-            $iframe.attr("src", tabUrlWithSavedColumns(url)); //强制刷新到原始地址
-        } else {
-            $f.contentWindow.location.reload(true); //带参数刷新 当前页面 , url 可能与原始的有变化
-        }
+    if (force) {
+        var url = $iframe.data('adminTabUrl') || $iframe.attr('src');
+        $iframe.attr('src', tabUrlWithSavedColumns(url));
     }
 
     if (!load_index) {
@@ -254,14 +325,18 @@ var refreshTab = function () {
 
 function getTabUrlById(pageId) {
     var $iframe = findIframeById(pageId);
-    return $iframe[0].contentWindow.location.href;
+    try {
+        var current = $iframe[0].contentWindow.location;
+        if (current.origin === location.origin && /^https?:$/.test(current.protocol)) return current.href;
+    } catch (error) {
+        // A cross-origin redirect can prevent access to the current URL.
+    }
+    return $iframe.data('adminTabUrl') || $iframe.attr('src');
 }
 
 function getTabUrl(element) {
-    var pageId = getPageId(element);
-    getTabUrlById(pageId);
+    return getTabUrlById(getPageId(element));
 }
-
 
 /**
  * 编辑tab的标题
@@ -271,7 +346,8 @@ function getTabUrl(element) {
 function editTabTitle(pageId, title) {
     var $title = findTabTitle(pageId); //有tab的标题
     var $span = $title.children("span.page_tab_title");
-    $span.text(title);
+    $span.contents().filter(function () { return this.nodeType === 3; }).remove();
+    $span.append(document.createTextNode(String(title)));
 }
 
 //计算多个jq对象的宽度和
@@ -312,7 +388,7 @@ var scrollToTab = function (element) {
         scrollVal = marginLeftVal - $(element).prev().outerWidth(true);
     }
     //执行动画
-    $('.page-tabs-content').animate({
+    $('.page-tabs-content').stop(true).animate({
         marginLeft: 0 - scrollVal + 'px'
     }, "fast");
 };
@@ -339,7 +415,7 @@ var scrollTabLeft = function () {
             scrollVal = calSumWidth($(tabElement).prevAll());
         }
     }
-    $('.page-tabs-content').animate({
+    $('.page-tabs-content').stop(true).animate({
         marginLeft: 0 - scrollVal + 'px'
     }, "fast");
 };
@@ -364,7 +440,7 @@ var scrollTabRight = function () {
         }
         scrollVal = calSumWidth($(tabElement).prevAll());
         if (scrollVal > 0) {
-            $('.page-tabs-content').animate({
+            $('.page-tabs-content').stop(true).animate({
                 marginLeft: 0 - scrollVal + 'px'
             }, "fast");
         }
@@ -373,69 +449,40 @@ var scrollTabRight = function () {
 
 //关闭其他选项卡
 var closeOtherTabs = function (isAll) {
-    if (isAll) {
-        //关闭全部
-        $('.page-tabs-content').children("[" + pageIdField + "]").find('.page_tab_close').parents('a').each(function () {
-            var $a = $(this);
-            var pageId = getPageId($a);
-            closeTabOnly(pageId);
-
-            // closeTab($a);
-            /*$('#' + $(this).data('id')).remove();
-             $(this).remove();*/
-        });
-        var firstChild = $(".page-tabs-content").children().eq(0); //选中那些删不掉的第一个菜单
-        if (firstChild) {
-            //激活这个选项卡
-            activeTabByPageId(getPageId(firstChild));
-
-            /*$('#' + firstChild.data('id')).addClass('active');
-             firstChild.addClass('active');*/
+    var $tabs = $('.page-tabs-content a.menu_tab');
+    $tabs.each(function () {
+        if ((isAll || !$(this).hasClass('active')) && $(this).find('.page_tab_close').length) {
+            closeTabOnly(getPageId(this));
         }
-    } else {
-        //除此之外全部删除
-        $('.page-tabs-content').children("[" + pageIdField + "]").find('.page_tab_close').parents('a').not(".active").each(function () {
-            var $a = $(this);
-            var pageId = getPageId($a);
-            closeTabOnly(pageId);
-            // closeTab($a);
-            /*$('#' + $(this).data('id')).remove();
-             $(this).remove();*/
-        });
-        var firstChild = $(".page-tabs-content").children().eq(0); //选中那些删不掉的第一个菜单
-        if (firstChild) {
-            //激活这个选项卡
-            scrollToTab(firstChild);
-            /*$('#' + firstChild.data('id')).addClass('active');
-             firstChild.addClass('active');*/
-        }
-    }
+    });
+    if (isAll) activeTabByPageId(getPageId($tabs.first()));
+    else scrollTabCurrent();
 };
 
 function scrollTabCurrent() {
-    var pageId = getActivePageId();
-    scrollToTab(pageId);
+    var $title = findTabTitle(getActivePageId());
+    if ($title) scrollToTab($title[0]);
 }
 
-//激活Tab,通过id
 function activeTabByPageId(pageId) {
-    $(".menu_tab").removeClass("active");
-    $("#tab-content").find(".active").removeClass("active");
-    //激活TAB
-    var $title = findTabTitle(pageId).addClass('active');
-    findTabPanel(pageId).addClass("active");
-    // scrollToTab($('.menu_tab.active'));
+    var $title = findTabTitle(pageId);
+    var $panel = findTabPanel(pageId);
+    if (!$title || !$panel) return;
+    $('.page-tabs-content .menu_tab.active, #tab-content > .tab-pane.active').removeClass('active');
+    $title.addClass('active');
+    $panel.addClass('active');
+    syncTabMenu(pageId);
     scrollToTab($title[0]);
 
-    var titel_text = $('head title').text();
+    var titleText = $('head title').text();
 
-    if (/\|/.test(titel_text)) {
-        titel_text = titel_text.replace(/\|.+$/, '| ' + $title.text());
+    if (/\|/.test(titleText)) {
+        titleText = titleText.split('|')[0] + '| ' + $title.text();
     }
     else {
-        titel_text += ' | ' + $title.text();
+        titleText += ' | ' + $title.text();
     }
-    $('head title').text(titel_text);
+    $('head title').text(titleText);
 }
 
 /*
@@ -671,9 +718,7 @@ $(function () {
 
     //双击选项卡刷新页面
     $tabs.on("dblclick", ".menu_tab", function () {
-        // console.log("dbclick");
-        var pageId = getPageId(this);
-        refreshTabById(pageId, true);
+        refreshTabById(getPageId(this));
     });
 
     //选项卡右键菜单

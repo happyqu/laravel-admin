@@ -64,7 +64,7 @@
             }
 
             addTabs({
-                id: page_id || url.replace(/\W/g, '_'),
+                id: page_id,
                 title: title || 'New page',
                 close: close != false && close != 0,
                 url: url,
@@ -90,60 +90,16 @@
             };
         }
 
-        function menuPageId(url) {
-            var path = url.replace(/^(https?:\/\/[^\/]+?)(\/.+)$/,'$2');
-            return path == window.home_uri ? '_admin_dashboard' : path.replace(/\W/g, '_');
-        }
-
-        $('body').on('click', '#tab-menu a.menu_tab', function () {
-            syncTabMenu(getPageId(this));
-        });
-
-        function syncTabMenu(pageId) {
-            var $ele = null;
-            $(".sidebar-menu li a").each(function () {
-                var $meun = $(this);
-                if ($meun.attr('data-pageid') == pageId) {
-                    $ele = $meun;
-                    return false; //退出循环
-                }
-            });
-            if ($ele) {
-                $ele.parents('.treeview').not('.active').find('> a').trigger('click');
-                setTimeout(function () {
-                    var $parent = $ele.parent().addClass('active');
-                    $parent.siblings('.treeview.active').removeClass('active');
-                    $parent.siblings().removeClass('active').find('li').removeClass('active')
-                }, 500);
-            }
-        }
-
         window.clickTab = function (href) {
-            $(".sidebar-menu li a").each(function(){
-                if( $(this).attr('href').indexOf(href)!=-1 ){
-                    $(this).parents('.treeview-menu').each(function(index){            
-                        if(index==1&&!$(this).parent().hasClass('active')){
-                            $(this).prev().click()
-                        }else if(index==0&&!$(this).parent().hasClass('active')){
-                            if( $(this).parents('.treeview-menu').length<=1 ){
-                                $(this).prev().click()
-                            }else{
-                                setTimeout(()=>{
-                                    $(this).prev().click()
-                                }, 100)
-                            }
-                        }
-                    })
-                    $(this).click()
-                    setTimeout(()=>{
-                        $(this).click()
-                    },600)
-                }
-            })
-        }
+            var $links = $('.sidebar-menu li a[href]');
+            var $match = $links.filter(function () { return this.href === new URL(href, document.baseURI).href; });
+            if (!$match.length) {
+                $match = $links.filter(function () { return $(this).attr('href').indexOf(href) !== -1; });
+            }
+            $match.first().trigger('click');
+        };
 
         $('body').on('click', '.sidebar-menu li a,.navbar-nav>li a,.sidebar .user-panel a,.sidebar-form .dropdown-menu li a', function () {
-            console.log('执行了点击事件');
             if ($(this).hasClass('container-refresh')) {
                 var pageId = getActivePageId();
 
@@ -169,13 +125,7 @@
                 return;
             }
 
-            if (window.pass_urls) {
-                for (var i in window.pass_urls) {
-                    if (url.indexOf(window.pass_urls[i]) > -1) {
-                        return true;
-                    }
-                }
-            }
+            if (isPassUrl(url)) return true;
             var icon = '<i class="fa fa-file-text"></i>';
             if ($(this).find('i.fa').size()) {
                 icon = $(this).find('i.fa').prop("outerHTML");
@@ -206,22 +156,11 @@
             return false;
         });
 
-        // var windowTop=window;
-        // while(true){
-        //     try{
-        //         if(windowTop==windowTop.parent){
-        //             break;
-        //         }
-        //         windowTop=windowTop.parent;
-        //     }catch(err){
-        //         break;
-        //     }
-        // }
-        // if (window == top) {
         if ($("#tab-content").length>0) {
             window.windowTop=window;
             addTabs({
                 id: '_admin_dashboard',
+                activate: false,
                 title: window.home_title,
                 close: false,
                 url: window.home_uri,
@@ -232,76 +171,6 @@
         } else {
             location.href = window.home_uri;
             $('body').html('....');
-        }
-
-        function rememberIframeTabs(key) {
-            // Snapshot once on exit, including tabs closed or renamed by child frames.
-            window.addEventListener('pagehide', function () {
-                var tabs = [];
-                $('.page-tabs-content a.menu_tab').each(function () {
-                    var id = getPageId(this);
-                    if (id === '_admin_dashboard') return;
-
-                    var iframe = findIframeById(id);
-                    var url = iframe.data('adminTabUrl');
-                    if (!url) return;
-                    try {
-                        var current = iframe[0].contentWindow.location;
-                        if (current.origin === location.origin && /^https?:$/.test(current.protocol)) {
-                            url = current.href;
-                        }
-                    } catch (e) {
-                        // A cross-origin redirect can prevent access to the current URL.
-                    }
-                    tabs.push({
-                        id: id,
-                        url: url,
-                        title: $(this).find('.page_tab_title').text(),
-                        icon: $(this).find('.page_tab_title i').attr('class') || '',
-                        close: canRemoveTab(id)
-                    });
-                });
-                try {
-                    sessionStorage.setItem(key, JSON.stringify({tabs: tabs, active: getActivePageId()}));
-                } catch (e) {
-                    // Storage may be disabled or full.
-                }
-            });
-
-            var state;
-            try {
-                var navigation = performance.getEntriesByType('navigation')[0];
-                var saved = sessionStorage.getItem(key);
-                sessionStorage.removeItem(key);
-                if (!navigation || navigation.type !== 'reload' || !saved) return;
-                state = JSON.parse(saved);
-            } catch (e) {
-                return;
-            }
-            if (!state || !Array.isArray(state.tabs)) return;
-
-            state.tabs.forEach(function (tab) {
-                if (!tab || typeof tab.id !== 'string' || !tab.id || findTabPanel(tab.id) ||
-                    typeof tab.url !== 'string' || !tab.url || typeof tab.title !== 'string') return;
-                var url;
-                try {
-                    url = new URL(tab.url, document.baseURI);
-                } catch (e) {
-                    return;
-                }
-                if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
-                window.openTab(url.href, tab.title, typeof tab.icon === 'string' ? tab.icon : '', tab.id, tab.close !== false);
-            });
-            $('.sidebar-menu li a[href]').each(function () {
-                var href = $(this).attr('href');
-                if (href && href !== '#' && !/^javascript|\(|\)/i.test(href)) {
-                    $(this).attr('data-pageid', menuPageId(href));
-                }
-            });
-            var active = typeof state.active === 'string' && findTabPanel(state.active)
-                ? state.active : '_admin_dashboard';
-            activeTabByPageId(active);
-            syncTabMenu(active);
         }
 
         $('body').on('click', '.main-header a.logo', function () {
