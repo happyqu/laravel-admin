@@ -99,6 +99,35 @@ return $this->response()
 - 前端测试覆盖直接执行、确认后执行和表单提交，验证结果弹窗时序、失败时保留输入、HTTP 422 字段错误、无效内容回退，以及 `then` 只执行一次。
 - 渲染测试覆盖空区块、列顺序、缺失值、`0`、`false`、含 HTML 字符的纯文本和截断计数。
 
+## 表单联动与动态提示
+
+Action 表单支持与普通表单一致的 `when()` 条件字段。被隐藏的分支会禁用其中的输入控件，服务端校验和提交也只会处理当前激活的分支。
+
+`tip()` 用于渲染随输入实时变化的提示块，支持 `{字段名}` 占位符；字段值变化时前端会重新计算文本，占位符使用字段的当前值（不是选项的显示文本），所有插值按纯文本写入，不会解析 HTML。`tip()` 可以放在 `when()` 的分支中，只在对应条件满足时显示。
+
+```php
+$this->select('operation', '要执行的操作')->options([
+    'replace' => '更换号码',
+    'unbind' => '解绑号码',
+])->rules('required');
+
+$this->text('pin', '会员 PIN')->value($pin)->readonly();
+
+$this->select('operation')
+    ->when('in', ['replace', 'unbind'], function ($form) use ($mobileOptions) {
+        $form->select('current_mobile', '当前手机号')->options($mobileOptions);
+    })
+    ->when('replace', function ($form) {
+        $form->text('new_mobile', '新手机号')->rules('required');
+        $form->tip('操作后：会员 {pin} 的号码将替换为 {new_mobile}。');
+    })
+    ->when('unbind', function ($form) {
+        $form->tip('操作后：号码将从会员 {pin} 解绑。', 'warning');
+    });
+```
+
+`tip($content, $style)` 的样式支持 `info`、`success`、`warning`、`danger`，也可以使用 `->type('warning')` 修改。普通表单同样可以使用 `$form->tip(...)`。
+
 ## 名称
 
 `setName()` 设置按钮文案。配置的名称会随签名上下文传递，因此执行时的 Action 与页面渲染时的文案一致。直接给 `$name` 赋值仍然只影响渲染，不进入凭据。

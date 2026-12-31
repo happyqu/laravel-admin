@@ -21,9 +21,18 @@ class Field implements Renderable
 
     protected $cascadeGroups = [];
 
+    protected $cascadeHost = null;
+
     public function addCascadeGroup(Field\CascadeGroup $group): void
     {
         $this->cascadeGroups[] = $group;
+    }
+
+    public function setCascadeHost($host): self
+    {
+        $this->cascadeHost = $host;
+
+        return $this;
     }
 
     public function isCascadeActive(array $input): bool
@@ -1202,7 +1211,7 @@ class Field implements Renderable
     {
         return !$this instanceof Field\Display && !$this instanceof Field\Id
             && !$this instanceof Field\Html && !$this instanceof Field\Divider
-            && !$this instanceof Field\Button
+            && !$this instanceof Field\Button && !$this instanceof Field\Tip
             && !array_key_exists('readonly', $this->attributes)
             && !array_key_exists('disabled', $this->attributes);
     }

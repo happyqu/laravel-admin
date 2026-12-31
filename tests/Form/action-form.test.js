@@ -167,6 +167,20 @@ test('action widgets isolate their controls, nested rows and cascading options f
         assert.equal(requests[0].url, '/options');
         assert.equal(first.find('[name="target[]"] option[value="3"]').length, 1);
         assert.equal(second.find('[name="target[]"] option[value="3"]').length, 0);
+        assert.equal(first.find('.cascade-group').length, 2);
+        assert.equal(first.find('.cascade-group:not(.hide)').length, 0);
+        assert.equal(first.find('[name="kind_one"]')[0].disabled, true);
+        assert.equal(first.find('[name="kind_two"]')[0].disabled, true);
+        assert.equal(first.find('.admin-tip.alert-warning').length, 1);
+        first.find('[name="kind"]').val('2').trigger('change');
+        assert.equal(first.find('.cascade-group:not(.hide)').length, 1);
+        assert.equal(first.find('[name="kind_one"]')[0].disabled, true);
+        assert.equal(first.find('[name="kind_two"]')[0].disabled, false);
+        first.find('[name="title"]').val('Hello').trigger('input');
+        assert.equal(
+            first.find('.cascade-group:not(.hide) .admin-tip').text(),
+            'Kind is 2; title is Hello.'
+        );
         assert.equal(($._data(w.document, 'events').change || []).length, 0, 'Action cascade handlers belong to the form');
         assert.equal($._data(w.document, 'events')['select2:opening'].length, 1, 'Readonly handler is registered once');
         const firstTable = first.find('[id^="has-many-"]');

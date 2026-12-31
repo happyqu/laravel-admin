@@ -84,7 +84,13 @@ trait CanCascadeFields
     {
         $this->conditions[] = compact('operator', 'value', 'closure');
 
-        $this->form->cascadeGroup($closure, [
+        $host = $this->cascadeHost();
+
+        if (!$host || !method_exists($host, 'cascadeGroup')) {
+            throw new \LogicException('Cascade fields require a form or action form host.');
+        }
+
+        $host->cascadeGroup($closure, [
             'column'     => $this->column(),
             'index'      => count($this->conditions) - 1,
             'class'      => $this->getCascadeClass($value, count($this->conditions) - 1),
@@ -123,14 +129,21 @@ trait CanCascadeFields
      */
     protected function applyCascadeConditions()
     {
-        if ($this->form) {
-            $this->form->fields()
+        $host = $this->cascadeHost();
+
+        if ($host && method_exists($host, 'fields')) {
+            $host->fields()
                 ->filter(function (Form\Field $field) {
                     return $field instanceof CascadeGroup
                         && $field->dependsOn($this)
                         && $this->hitsCondition($field);
                 })->each->visiable();
         }
+    }
+
+    protected function cascadeHost()
+    {
+        return $this->form ?: $this->cascadeHost;
     }
 
     /**

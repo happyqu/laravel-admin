@@ -572,6 +572,15 @@ return array (
       0 => '/vendor/laravel-admin/AdminLTE/plugins/select2/select2.full.min.js',
     ),
   ),
+  'Encore\\Admin\\Form\\Field\\Tip' => 
+  array (
+    'css' => 
+    array (
+    ),
+    'js' => 
+    array (
+    ),
+  ),
   'Encore\\Admin\\Form\\Field\\Url' => 
   array (
     'css' => 

@@ -2,6 +2,7 @@
 
 namespace Encore\Admin\Actions\Interactor;
 
+use Closure;
 use Encore\Admin\Actions\RowAction;
 use Encore\Admin\Admin;
 use Encore\Admin\Form\Field;
@@ -31,6 +32,35 @@ class Form extends Interactor
      * @var string
      */
     protected $confirm = '';
+
+    public function fields()
+    {
+        return collect($this->fields);
+    }
+
+    public function cascadeGroup(Closure $closure, array $dependency)
+    {
+        $this->fields[] = $group = new Field\CascadeGroup($dependency);
+        $start = count($this->fields);
+
+        call_user_func($closure, $this);
+
+        foreach (array_slice($this->fields, $start) as $field) {
+            $field->addCascadeGroup($group);
+        }
+
+        $this->fields[] = (new Field\Html('</div>', []))->plain();
+    }
+
+    public function html($html = '')
+    {
+        return $this->addField(new Field\Html($html, []));
+    }
+
+    public function tip($content, $style = 'info')
+    {
+        return $this->addField(new Field\Tip($content, [$style]));
+    }
 
     /**
      * @param string $label
@@ -375,6 +405,7 @@ class Form extends Interactor
     {
         $this->modalId ??= 'admin-action-'.bin2hex(random_bytes(8));
         $field->scopeElement($this->modalId);
+        $field->setCascadeHost($this);
         $name = strtolower(class_basename($field));
         if (view()->exists("admin::actions.form.{$name}")) {
             $field->setView("admin::actions.form.{$name}");

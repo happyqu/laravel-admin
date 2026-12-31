@@ -391,6 +391,63 @@ class ComplexFieldsTest extends TestCase
         $this->assertSame([], request()->input('categories'));
     }
 
+    public function test_action_form_when_fields_validate_and_submit_only_active_branches(): void
+    {
+        $action = new class extends \Encore\Admin\Actions\Action {
+            public function form()
+            {
+                $this->select('kind', 'Kind')->options([0 => 'Zero', 1 => 'One'])
+                    ->when(0, fn ($form) => $form->text('zero_note', 'Zero note')->rules('required'))
+                    ->when(1, fn ($form) => $form->text('one_note', 'One note')->rules('required'));
+            }
+        };
+
+        try {
+            $action->validate(Request::create('/admin/_handle_action_', 'POST', ['kind' => '1']));
+            $this->fail('The active required branch must be validated.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('one_note', $exception->errors());
+            $this->assertArrayNotHasKey('zero_note', $exception->errors());
+        }
+
+        $action->validate(Request::create('/admin/_handle_action_', 'POST', [
+            'kind' => '0', 'zero_note' => 'kept', 'one_note' => 'discarded',
+        ]));
+        $this->assertSame('kept', request('zero_note'));
+        $this->assertFalse(request()->has('one_note'));
+    }
+
+    public function test_action_form_tip_replaces_field_tokens_and_emits_updater_script(): void
+    {
+        $action = new class extends \Encore\Admin\Actions\Action {
+            public function form()
+            {
+                $this->text('title', 'Title')->value('Server title');
+                $this->tip('Title is {title}', 'warning');
+            }
+        };
+
+        $payload = $action->loadInteraction();
+
+        $this->assertStringContainsString('alert-warning admin-tip', $payload['html']);
+        $this->assertStringContainsString('data-admin-tip-template="Title is {title}"', $payload['html']);
+        $this->assertStringContainsString('>Title is Server title<', $payload['html']);
+        $this->assertTrue(collect($payload['scripts'])->contains(
+            static fn ($script) => str_contains($script, 'data-admin-tip-template')
+        ));
+    }
+
+    public function test_regular_form_tip_is_available_through_the_field_registry(): void
+    {
+        $form = new Form(new class extends Model {});
+        $form->text('title', 'Title')->value('Server title');
+        $tip = $form->tip('Title is {title}', 'warning');
+
+        $this->assertInstanceOf(\Encore\Admin\Form\Field\Tip::class, $tip);
+        $this->assertStringContainsString('alert-warning admin-tip', $tip->render());
+        $this->assertStringContainsString('>Title is Server title<', $tip->render());
+    }
+
     public function test_tags_submission_discards_the_empty_hidden_placeholder(): void
     {
         $field = new Tags('tags', ['Tags']);

@@ -26,6 +26,15 @@ $make = static function () {
             $this->hidden('record_id')->value(7);
             $this->select('source', 'Source')->options([1 => 'One'])->load('target', '/options');
             $this->multipleSelect('target', 'Target')->options([2 => 'Two']);
+            $this->select('kind', 'Kind')->options([1 => 'One', 2 => 'Two'])
+                ->when(1, function ($form) {
+                    $form->text('kind_one', 'Kind one');
+                    $form->tip('Kind is {kind}; title is {title}.')->type('warning');
+                })
+                ->when(2, function ($form) {
+                    $form->text('kind_two', 'Kind two')->rules('required');
+                    $form->tip('Kind is {kind}; title is {title}.');
+                });
             $this->select('readonly', 'Readonly')->options([1 => 'One'])->readonly();
             $this->text('title', 'Title');
             $this->integer('quantity', 'Quantity');

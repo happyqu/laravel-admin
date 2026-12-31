@@ -60,6 +60,7 @@ use Illuminate\Support\Arr;
  * @method Field\HasMany        morphMany($relationName, $label = '', $callback)
  * @method Field\BelongsTo      belongsTo($column, $selectable, $label = '')
  * @method Field\BelongsToMany  belongsToMany($column, $selectable, $label = '')
+ * @method Field\Tip            tip($content, $style = 'info')
  */
 trait HasFields
 {
@@ -114,6 +115,7 @@ trait HasFields
         'url'               => Field\Url::class,
         'year'              => Field\Year::class,
         'html'              => Field\Html::class,
+        'tip'               => Field\Tip::class,
         'tags'              => Field\Tags::class,
         'icon'              => Field\Icon::class,
         'multipleFile'      => Field\MultipleFile::class,
