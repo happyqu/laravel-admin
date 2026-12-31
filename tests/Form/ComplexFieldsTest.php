@@ -451,14 +451,17 @@ class ComplexFieldsTest extends TestCase
     public function test_tip_show_when_tracks_controller_value_on_server_render(): void
     {
         $form = new Form(new class extends Model {});
+        $before = $form->tip('Before {title}', 'warning')->showWhen('operation', 'unbind');
         $form->select('operation', 'Operation')
             ->options(['replace' => 'Replace', 'unbind' => 'Unbind'])
             ->value('unbind');
+        $form->text('title', 'Title')->value('Server title');
 
         $visible = $form->tip('Unbind tip', 'warning')->showWhen('operation', 'unbind');
         $hidden = $form->tip('Replace tip', 'warning')->showWhen('operation', 'replace');
         $listed = $form->tip('Listed tip')->showWhen('operation', 'in', ['replace', 'unbind']);
 
+        $this->assertStringContainsString('>Before Server title<', $before->render());
         $html = $visible->render();
         $this->assertStringContainsString('alert-warning admin-tip"', $html);
         $this->assertStringContainsString('data-show-when-column="operation"', $html);
