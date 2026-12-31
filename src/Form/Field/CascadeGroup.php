@@ -50,6 +50,15 @@ class CascadeGroup extends Field
                 \Illuminate\Support\Arr::get($input, $this->dependency['column']), $this->dependency['value']);
     }
 
+    public function matchesRender(): bool
+    {
+        $controller = $this->dependency['controller'] ?? null;
+
+        return !$controller || ($controller->isCascadeActiveForRender()
+            && \Encore\Admin\Form\Cascade::matches($this->dependency['operator'],
+                old($controller->getErrorKey(), $controller->value()), $this->dependency['value']));
+    }
+
     /**
      * @return int
      */

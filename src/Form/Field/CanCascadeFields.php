@@ -211,6 +211,7 @@ trait CanCascadeFields
                     .toggleClass('hide', !$.admin.cascade.matches(event.operator, checked, event.value));
             });
             $.admin.cascade.sync(scope);
+            scope.trigger('admin:cascade-change');
         }
         controls.off('{$this->cascadeEvent}{$namespace}').on('{$this->cascadeEvent}{$namespace}', update);
         update();

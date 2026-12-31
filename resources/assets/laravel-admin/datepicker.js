@@ -27,13 +27,25 @@
         });
         var calendar = instance.calendarContainer;
         var anchor = (element || instance._positionElement).getBoundingClientRect();
-        var height = calendar.offsetHeight, width = calendar.offsetWidth;
         var viewportHeight = window.innerHeight;
+        // Reset any previous constraint before measuring (the viewport may have grown).
+        calendar.style.maxHeight = '';
+        calendar.style.overflowY = '';
+        var height = calendar.offsetHeight, width = calendar.offsetWidth;
+        if (height > viewportHeight) {
+            calendar.style.maxHeight = viewportHeight + 'px';
+            calendar.style.overflowY = 'auto';
+            height = viewportHeight;
+        }
         var parts = String(position || 'auto').split(' ');
-        var fitsBelow = viewportHeight - anchor.bottom >= height;
-        var fitsAbove = anchor.top >= height;
-        var above = parts[0] === 'above' || (parts[0] !== 'below' && !fitsBelow && fitsAbove);
+        var belowSpace = viewportHeight - anchor.bottom - 2;
+        var aboveSpace = anchor.top - 2;
+        var fitsBelow = belowSpace >= height;
+        var fitsAbove = aboveSpace >= height;
+        var above = parts[0] === 'above' || (parts[0] !== 'below' && !fitsBelow &&
+            (fitsAbove || aboveSpace > belowSpace));
         var top = above ? anchor.top - height - 2 : anchor.bottom + 2;
+        top = Math.max(0, Math.min(top, viewportHeight - height));
         var left = anchor.left;
         if (parts[1] === 'right') left = anchor.right - width;
         if (parts[1] === 'center') left -= (width - anchor.width) / 2;
@@ -691,7 +703,36 @@
         };
         restoreInvalid();
         validate();
-        function reposition() { if (fp.isOpen) fp._positionCalendar(); }
+        function reposition(event) {
+            if (!fp.isOpen || fp.config.inline || fp.config.static) return;
+            if (event && fp.calendarContainer.contains(event.target)) return;
+            var anchor = fp._positionElement;
+            if (event && event.target !== document && event.target !== window &&
+                !$.contains(event.target, anchor)) return;
+            var rect = anchor.getBoundingClientRect();
+            // The popup is mounted outside scrolling panels; close it when its anchor
+            // is entirely outside the viewport or a clipping ancestor.
+            if (rect.width && rect.height) {
+                var top = 0, left = 0, bottom = window.innerHeight, right = window.innerWidth;
+                for (var parent = anchor.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+                    var style = window.getComputedStyle(parent);
+                    var box = parent.getBoundingClientRect();
+                    if (/^(auto|scroll|hidden|clip|overlay)$/.test(style.overflowY || style.overflow)) {
+                        top = Math.max(top, box.top + parent.clientTop);
+                        bottom = Math.min(bottom, box.top + parent.clientTop + parent.clientHeight);
+                    }
+                    if (/^(auto|scroll|hidden|clip|overlay)$/.test(style.overflowX || style.overflow)) {
+                        left = Math.max(left, box.left + parent.clientLeft);
+                        right = Math.min(right, box.left + parent.clientLeft + parent.clientWidth);
+                    }
+                }
+                if (rect.bottom <= top || rect.top >= bottom || rect.right <= left || rect.left >= right) {
+                    fp.close();
+                    return;
+                }
+            }
+            fp._positionCalendar();
+        }
         // Capture scrolls from any enclosing panel; scroll events do not bubble.
         cleanup.push(function () { document.removeEventListener('scroll', reposition, true); });
         function guardCalendar(event) {

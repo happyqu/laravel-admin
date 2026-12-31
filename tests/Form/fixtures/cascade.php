@@ -86,6 +86,22 @@ $form->tip('Only two', 'warning')->showWhen('status', '2');
 $form->select('status');
 $out['tipShowWhen'] = emitFixture($form);
 
+$form = formFixture();
+$form->tip('Radio {choice}; checks {checks}; select {flags}; mobile {profile.mobile}; shared {shared}; locked {locked}');
+$form->tip('single as array')->showWhen('flags', '=', [1]);
+$form->tip('never scalar')->showWhen('flags', 'in', [1, 2]);
+$form->tip('checked two')->showWhen('checks', 'has', 2);
+$form->radio('choice');
+$form->checkbox('checks');
+$form->multipleSelect('flags');
+$form->text('profile.mobile');
+$form->text('locked');
+$form->select('status')->when(1, fn ($form) => $form->text('shared'))
+    ->when(2, fn ($form) => $form->text('shared'));
+$out['tipEdges'] = emitFixture($form);
+// The generic fixture uses literal column names; real fields use bracket notation.
+$out['tipEdges']['html'] = str_replace('name="profile.mobile"', 'name="profile[mobile]"', $out['tipEdges']['html']);
+
 foreach (['BelongsTo', 'BelongsToMany'] as $type) {
     $field = $type === 'BelongsTo'
         ? new class('related', [CascadeFixtureSelectable::class]) extends Field\BelongsTo {

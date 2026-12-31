@@ -35,6 +35,8 @@ if (!$.admin.cascade) {
                 var equal;
                 if (Array.isArray(actual) && Array.isArray(expected)) {
                     equal = JSON.stringify(actual.map(String).sort()) === JSON.stringify(expected.map(String).sort());
+                } else if (Array.isArray(actual) || Array.isArray(expected)) {
+                    equal = false;
                 } else {
                     equal = numeric(actual) && numeric(expected)
                         ? Number(actual) === Number(expected) : (actual == null ? '' : actual) == expected;

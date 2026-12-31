@@ -46,6 +46,18 @@ class Field implements Renderable
         return true;
     }
 
+    /** Check the current render values of all ancestor branch controllers. */
+    public function isCascadeActiveForRender(): bool
+    {
+        foreach ($this->cascadeGroups as $group) {
+            if (!$group->matchesRender()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     const FILE_DELETE_FLAG = '_file_del_';
     const FILE_SORT_FLAG = '_file_sort_';
 
@@ -413,6 +425,11 @@ class Field implements Renderable
         $this->elementName = $name;
 
         return $this;
+    }
+
+    public function getElementName()
+    {
+        return $this->elementName ?: $this->formatName($this->column);
     }
 
     /**
@@ -1521,7 +1538,7 @@ class Field implements Renderable
     {
         return array_merge($this->variables, [
             'id'          => $this->id,
-            'name'        => $this->elementName ?: $this->formatName($this->column),
+            'name'        => $this->getElementName(),
             'help'        => $this->help,
             'class'       => $this->getElementClassString(),
             'value'       => $this->value(),

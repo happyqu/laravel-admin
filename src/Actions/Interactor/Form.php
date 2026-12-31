@@ -444,9 +444,20 @@ class Form extends Interactor
         }
         $values = \Encore\Admin\Form\SubmissionInput::onlyFields($request->input(), $this->fields, $context);
         $files = \Encore\Admin\Form\SubmissionInput::onlyFields($request->allFiles(), $this->fields, $context);
+        $writable = [];
         foreach ($this->fields as $field) {
-            if (!$field->isWritable()) {
+            if ($field->isWritable() && $field->isCascadeActive($context)) {
                 foreach ((array) $field->column() as $column) {
+                    $writable[$column] = true;
+                }
+            }
+        }
+        foreach ($this->fields as $field) {
+            if (!$field->isWritable() && $field->isCascadeActive($context)) {
+                foreach ((array) $field->column() as $column) {
+                    if ($column === '' || isset($writable[$column])) {
+                        continue;
+                    }
                     \Illuminate\Support\Arr::forget($values, $column);
                     \Illuminate\Support\Arr::forget($files, $column);
                     // Read-only display values used by handlers come from freshly rebuilt fields.

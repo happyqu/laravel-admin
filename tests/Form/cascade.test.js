@@ -190,6 +190,40 @@ test('tip showWhen follows its controller while updating field placeholders', ()
     } finally { w.close(); }
 });
 
+test('tip handles real iCheck events, array conditions, active branches and bracket names', () => {
+    const fixture = fixtures.tipEdges;
+    const w = page(fixture.html);
+    try {
+        const $ = w.$;
+        w.eval(fs.readFileSync(path.join(root, 'resources/assets/AdminLTE/plugins/iCheck/icheck.min.js'), 'utf8'));
+        $('.choice,.checks').iCheck();
+        $('[name="profile[mobile]"]').val('nested');
+        $('[name="shared"]').eq(0).val('first');
+        $('[name="shared"]').eq(1).val('second');
+        w.eval(fixture.script);
+        const tips = $('.admin-tip');
+        assert.equal(tips.eq(0).text(), 'Radio 1; checks 1; select 1; mobile nested; shared first; locked locked');
+        assert.equal(tips.eq(1).hasClass('hide'), false);
+        assert.equal(tips.eq(2).hasClass('hide'), true);
+        assert.equal(tips.eq(3).hasClass('hide'), true);
+        $('.choice[value="2"]').iCheck('check');
+        $('.checks[value="2"]').iCheck('check');
+        assert.equal(tips.eq(0).text(), 'Radio 2; checks 1、2; select 1; mobile nested; shared first; locked locked');
+        assert.equal(tips.eq(3).hasClass('hide'), false);
+        $('.checks[value="2"]').iCheck('uncheck');
+        assert.equal(tips.eq(3).hasClass('hide'), true);
+        $('.flags').val(['1', '2']).trigger('change');
+        assert.equal(tips.eq(1).hasClass('hide'), true);
+        assert.equal(tips.eq(2).hasClass('hide'), true);
+        choose(w, fixture, '2');
+        assert.match(tips.eq(0).text(), /shared second; locked locked$/);
+        $('[name="profile[mobile]"]').val('updated').trigger('input');
+        assert.match(tips.eq(0).text(), /mobile updated/);
+        w.eval(fixture.script);
+        assert.equal($._data(w.document.querySelector('form'), 'events').input.length, 1);
+    } finally { w.close(); }
+});
+
 for (const type of ['BelongsTo', 'BelongsToMany']) {
     test(`${type} removal triggers the dependent condition immediately`, () => {
         const fixture = fixtures[type === 'BelongsTo' ? 'belongsTo' : 'belongsToMany'];
