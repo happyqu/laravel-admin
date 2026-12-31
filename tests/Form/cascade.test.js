@@ -170,6 +170,26 @@ test('iCheck controls retain their enabled state when a parent branch is restore
     } finally { w.close(); }
 });
 
+test('tip showWhen follows its controller while updating field placeholders', () => {
+    const fixture = fixtures.tipShowWhen;
+    const w = page(fixture.html);
+    try {
+        w.eval(fixture.script);
+        const tips = w.$('.admin-tip');
+        const first = tips.eq(0);
+        const second = tips.eq(1);
+        assert.equal(first.hasClass('hide'), false);
+        assert.equal(first.text(), 'Status is 1');
+        assert.equal(second.hasClass('hide'), true);
+        choose(w, fixture, '2');
+        assert.equal(first.hasClass('hide'), true);
+        assert.equal(second.hasClass('hide'), false);
+        assert.equal(second.text(), 'Only two');
+        w.$('.status').val('10').trigger('change');
+        assert.equal(second.hasClass('hide'), true);
+    } finally { w.close(); }
+});
+
 for (const type of ['BelongsTo', 'BelongsToMany']) {
     test(`${type} removal triggers the dependent condition immediately`, () => {
         const fixture = fixtures[type === 'BelongsTo' ? 'belongsTo' : 'belongsToMany'];

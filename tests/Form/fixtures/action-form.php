@@ -23,6 +23,7 @@ $make = static function () {
     return new class extends \Encore\Admin\Actions\Action {
         public function form()
         {
+            $this->tip('Top tip for {kind}')->showWhen('kind', 2);
             $this->hidden('record_id')->value(7);
             $this->select('source', 'Source')->options([1 => 'One'])->load('target', '/options');
             $this->multipleSelect('target', 'Target')->options([2 => 'Two']);

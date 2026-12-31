@@ -128,6 +128,13 @@ $this->select('operation')
 
 `tip($content, $style)` 的样式支持 `info`、`success`、`warning`、`danger`，也可以使用 `->type('warning')` 修改。普通表单同样可以使用 `$form->tip(...)`。
 
+如果希望提示块放在表单最上面、不跟随 `when()` 分组的位置，可以给 `tip()` 单独设置显示条件。`showWhen($column, $value)`（或 `showWhen($column, $operator, $value)`）让提示块按任意字段的当前值显示或隐藏，匹配规则与 `when()` 一致，`$column` 可以在 tip 之前或之后定义：
+
+```php
+$this->tip('操作后：会员 {pin} 的号码将替换为 {new_mobile}。')->showWhen('operation', 'replace');
+$this->tip('操作后：号码将从会员 {pin} 解绑。', 'warning')->showWhen('operation', 'unbind');
+```
+
 ## 名称
 
 `setName()` 设置按钮文案。配置的名称会随签名上下文传递，因此执行时的 Action 与页面渲染时的文案一致。直接给 `$name` 赋值仍然只影响渲染，不进入凭据。

@@ -448,6 +448,49 @@ class ComplexFieldsTest extends TestCase
         $this->assertStringContainsString('>Title is Server title<', $tip->render());
     }
 
+    public function test_tip_show_when_tracks_controller_value_on_server_render(): void
+    {
+        $form = new Form(new class extends Model {});
+        $form->select('operation', 'Operation')
+            ->options(['replace' => 'Replace', 'unbind' => 'Unbind'])
+            ->value('unbind');
+
+        $visible = $form->tip('Unbind tip', 'warning')->showWhen('operation', 'unbind');
+        $hidden = $form->tip('Replace tip', 'warning')->showWhen('operation', 'replace');
+        $listed = $form->tip('Listed tip')->showWhen('operation', 'in', ['replace', 'unbind']);
+
+        $html = $visible->render();
+        $this->assertStringContainsString('alert-warning admin-tip"', $html);
+        $this->assertStringContainsString('data-show-when-column="operation"', $html);
+        $this->assertStringContainsString('data-show-when-operator="="', $html);
+        $this->assertStringContainsString('data-show-when-value="&quot;unbind&quot;"', $html);
+        $this->assertStringNotContainsString('admin-tip hide', $html);
+        $this->assertStringContainsString('admin-tip hide', $hidden->render());
+        $this->assertStringNotContainsString('admin-tip hide', $listed->render());
+    }
+
+    public function test_action_form_tip_show_when_stays_where_it_was_added(): void
+    {
+        $action = new class extends \Encore\Admin\Actions\Action {
+            public function form()
+            {
+                $this->tip('Top tip for {kind}', 'warning')->showWhen('kind', 'unbind');
+                $this->select('kind', 'Kind')->options(['unbind' => 'Unbind']);
+            }
+        };
+
+        $payload = $action->loadInteraction();
+
+        $this->assertStringContainsString('alert-warning admin-tip hide', $payload['html']);
+        $this->assertLessThan(
+            strpos($payload['html'], 'name="kind"'),
+            strpos($payload['html'], 'data-admin-tip-template="Top tip for {kind}"')
+        );
+        $this->assertTrue(collect($payload['scripts'])->contains(
+            static fn ($script) => str_contains($script, 'data-show-when-operator')
+        ));
+    }
+
     public function test_tags_submission_discards_the_empty_hidden_placeholder(): void
     {
         $field = new Tags('tags', ['Tags']);

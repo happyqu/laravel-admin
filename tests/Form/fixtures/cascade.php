@@ -26,7 +26,7 @@ function emitFixture(Form $form): array
     $html = '<form>';
     $events = [];
     foreach ($form->fields() as $field) {
-        if ($field instanceof Field\CascadeGroup || $field instanceof Field\Html) {
+        if ($field instanceof Field\CascadeGroup || $field instanceof Field\Html || $field instanceof Field\Tip) {
             $html .= $field->render();
         } elseif (method_exists($field, 'addCascadeScript')) {
             $column = $field->column();
@@ -80,6 +80,11 @@ $out['nested'] = emitFixture($form);
 $form = formFixture();
 $form->select('outer')->when(1, fn ($form) => $form->checkbox('inner')->when('has', 1, fn ($form) => $form->text('extra')));
 $out['nestedCheckbox'] = emitFixture($form);
+$form = formFixture();
+$form->tip('Status is {status}', 'warning')->showWhen('status', '1');
+$form->tip('Only two', 'warning')->showWhen('status', '2');
+$form->select('status');
+$out['tipShowWhen'] = emitFixture($form);
 
 foreach (['BelongsTo', 'BelongsToMany'] as $type) {
     $field = $type === 'BelongsTo'

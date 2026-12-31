@@ -172,10 +172,19 @@ test('action widgets isolate their controls, nested rows and cascading options f
         assert.equal(first.find('[name="kind_one"]')[0].disabled, true);
         assert.equal(first.find('[name="kind_two"]')[0].disabled, true);
         assert.equal(first.find('.admin-tip.alert-warning').length, 1);
+        const topTip = first.find('.admin-tip[data-show-when-column="kind"]');
+        assert.equal(topTip.length, 1);
+        assert.equal(topTip.hasClass('hide'), true, 'Top tip stays hidden until kind matches');
+        assert.equal(topTip.text(), 'Top tip for ');
         first.find('[name="kind"]').val('2').trigger('change');
         assert.equal(first.find('.cascade-group:not(.hide)').length, 1);
         assert.equal(first.find('[name="kind_one"]')[0].disabled, true);
         assert.equal(first.find('[name="kind_two"]')[0].disabled, false);
+        assert.equal(topTip.hasClass('hide'), false);
+        assert.equal(topTip.text(), 'Top tip for 2');
+        first.find('[name="kind"]').val('1').trigger('change');
+        assert.equal(topTip.hasClass('hide'), true);
+        first.find('[name="kind"]').val('2').trigger('change');
         first.find('[name="title"]').val('Hello').trigger('input');
         assert.equal(
             first.find('.cascade-group:not(.hide) .admin-tip').text(),
