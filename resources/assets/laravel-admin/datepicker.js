@@ -28,9 +28,11 @@
         var calendar = instance.calendarContainer;
         var anchor = (element || instance._positionElement).getBoundingClientRect();
         var height = calendar.offsetHeight, width = calendar.offsetWidth;
+        var viewportHeight = window.innerHeight;
         var parts = String(position || 'auto').split(' ');
-        var above = parts[0] === 'above' || (parts[0] !== 'below' &&
-            window.innerHeight - anchor.bottom < height && anchor.top > height);
+        var fitsBelow = viewportHeight - anchor.bottom >= height;
+        var fitsAbove = anchor.top >= height;
+        var above = parts[0] === 'above' || (parts[0] !== 'below' && !fitsBelow && fitsAbove);
         var top = above ? anchor.top - height - 2 : anchor.bottom + 2;
         var left = anchor.left;
         if (parts[1] === 'right') left = anchor.right - width;
@@ -510,9 +512,12 @@
         if (options.date !== undefined) config.defaultDate = options.date;
         if (options.defaultDate === false) delete config.defaultDate;
         if (options.widgetParent) config.appendTo = $(options.widgetParent)[0];
-        // Match the old picker: keep the calendar in the field's DOM branch,
-        // so an input press released on the calendar stays inside .modal-dialog.
-        if (!config.appendTo) config.appendTo = input.parentNode;
+        // Modal calendars stay in the field's DOM branch so a press released on
+        // the calendar remains inside .modal-dialog. Other calendars are mounted
+        // on body to escape clipped table and dropdown containers.
+        if (!config.appendTo) {
+            config.appendTo = config.inline || config.static || modal.length ? input.parentNode : document.body;
+        }
         if (!config.inline && !config.static && typeof config.position !== 'function') {
             var calendarPosition = config.position;
             config.position = function (instance, element) { positionCalendar(instance, calendarPosition, element); };
