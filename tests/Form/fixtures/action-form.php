@@ -51,6 +51,7 @@ $make = static function () {
                 $form->select('owner', 'Owner')->options([1 => 'One']);
                 $form->text('title', 'Title');
                 $form->text('quantity', 'Quantity')->inputmask(['alias' => 'integer']);
+                $form->tip('Row {title}');
             })->value([['title' => 'First', 'owner' => 1], ['title' => 'Second', 'owner' => 1]]);
         }
     };

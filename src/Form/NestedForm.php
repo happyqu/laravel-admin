@@ -369,6 +369,9 @@ class NestedForm
      */
     public function pushField(Field $field)
     {
+        if ($field instanceof Field\Tip) {
+            $field->setCascadeHost($this);
+        }
         if ($field instanceof Field\Select) {
             // Resolve dependent-option parents among this row's siblings, not the outer form.
             $field->setOptionScope($this->fields);

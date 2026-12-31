@@ -202,6 +202,15 @@ test('action widgets isolate their controls, nested rows and cascading options f
         assert.equal(firstTable.find('tbody .select2-container').length, 4);
         const names = firstTable.find('tbody input[name$="[title]"]').map(function () { return this.name; }).get();
         assert.equal(new Set(names).size, names.length);
+        const firstRows = firstTable.find('tbody > tr');
+        const secondRows = secondTable.find('tbody > tr');
+        assert.equal(firstRows.eq(0).find('.admin-tip').text(), 'Row First');
+        assert.equal(firstRows.eq(1).find('.admin-tip').text(), 'Row Second');
+        firstRows.eq(2).find('input[name$="[title]"]').val('Third').trigger('input');
+        firstRows.eq(3).find('input[name$="[title]"]').val('Fourth').trigger('input');
+        assert.equal(firstRows.eq(2).find('.admin-tip').text(), 'Row Third');
+        assert.equal(firstRows.eq(3).find('.admin-tip').text(), 'Row Fourth');
+        assert.equal(secondRows.eq(0).find('.admin-tip').text(), 'Row First');
     } finally {
         $('select').each(function () { if ($(this).data('select2')) $(this).select2('destroy'); });
         w.close();

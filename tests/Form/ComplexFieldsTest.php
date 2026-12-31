@@ -417,6 +417,54 @@ class ComplexFieldsTest extends TestCase
         $this->assertFalse(request()->has('one_note'));
     }
 
+    public function test_inactive_action_readonly_fields_cannot_overwrite_active_submissions(): void
+    {
+        $action = new class extends \Encore\Admin\Actions\Action {
+            public function form()
+            {
+                $this->select('kind')->options([1 => 'One', 2 => 'Two'])
+                    ->when(1, fn ($form) => $form->text('mobile')->rules('required'))
+                    ->when(2, function ($form) {
+                        $form->text('mobile')->value('trusted')->readonly();
+                        $form->text('other')->value('private')->readonly();
+                    });
+            }
+        };
+
+        $action->validate(Request::create('/admin/_handle_action_', 'POST', [
+            'kind' => '1', 'mobile' => 'submitted', 'other' => 'forged',
+        ]));
+        $this->assertSame('submitted', request('mobile'));
+        $this->assertFalse(request()->has('other'));
+
+        $action->validate(Request::create('/admin/_handle_action_', 'POST', [
+            'kind' => '2', 'mobile' => 'forged', 'other' => 'forged',
+        ]));
+        $this->assertSame('trusted', request('mobile'));
+        $this->assertSame('private', request('other'));
+    }
+
+    public function test_tip_resolves_current_branch_and_dotted_field_values(): void
+    {
+        $form = new Form(new class extends Model {});
+        $form->select('kind')->value('2')
+            ->when(1, fn ($form) => $form->text('mobile')->value('hidden'))
+            ->when(2, fn ($form) => $form->text('mobile')->value('active')->readonly());
+        $form->text('profile.mobile')->value('nested');
+        $tip = $form->tip('Mobile {mobile}; profile {profile.mobile}');
+
+        $this->assertStringContainsString('>Mobile active; profile nested<', $tip->render());
+    }
+
+    public function test_static_tip_does_not_register_a_script(): void
+    {
+        $form = new Form(new class extends Model {});
+        $tip = $form->tip('Static information');
+        $count = count(\Encore\Admin\Admin::$script);
+        $this->assertStringContainsString('>Static information<', $tip->render());
+        $this->assertCount($count, \Encore\Admin\Admin::$script);
+    }
+
     public function test_action_form_tip_replaces_field_tokens_and_emits_updater_script(): void
     {
         $action = new class extends \Encore\Admin\Actions\Action {

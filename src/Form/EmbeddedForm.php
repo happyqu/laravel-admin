@@ -296,6 +296,9 @@ class EmbeddedForm
     {
         $field = $this->formatField($field);
 
+        if ($field instanceof Field\Tip) {
+            $field->setCascadeHost($this);
+        }
         if ($field instanceof Field\Select) {
             // Embedded fields are a separate browser scope; look for parents among them.
             $field->setOptionScope($this->fields);
